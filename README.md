@@ -8,10 +8,10 @@ An interactive, browser-based walkthrough of two robotic haircutting systems: **
 
 ## What's inside
 
-**TeleHairing teleoperation**
+**[TeleHairing teleoperation](https://github.com/Robotic-Haircutting/TeleHairing_client)**
 A barber moves a hand-held phone in front of a fixed AprilTag at a remote site. The pose is relayed through the cloud to the robot side, where a UR10e arm with a clipper reproduces the motion next to a mannequin head. A safety boundary around the head keeps the clipper outside.
 
-**RoboHairSim simulator**
+**[RoboHairSim simulator](https://github.com/Robotic-Haircutting/RoboHairSim)**
 A scanned mannequin head with simulated hair. Toolpaths are planned per scalp region, executed by a simulated robot arm in three mounting options, and evaluated layer by layer.
 
 ## How to use it
