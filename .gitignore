@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__/
+# 带公式的个人版本和生成脚本（含公式原文）只留在本地
+index_math.html
+build_public.py
+i18n_en.py
+checks/

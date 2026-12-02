@@ -1,0 +1,1301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robotic Haircutting: Design Breakdown</title>
+<!-- Generated file: do not edit by hand. -->
+<style>
+:root{--bg:#f5f5f7;--surface:#fff;--border:#e5e5ea;--text:#1d1d1f;--muted:#6e6e73;--accent:#0a84ff;--t:#0a84ff;--s:#af52de}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;color:var(--text);background:var(--bg);font-size:14px;line-height:1.6}
+#app{display:grid;grid-template-rows:52px 1fr;grid-template-columns:minmax(440px,42%) 1fr;height:100vh}
+header{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--border)}
+header h1{font-size:16px;margin:0 6px 0 0;white-space:nowrap}
+.seg{display:flex;background:#eeeef0;border-radius:8px;padding:2px}
+.seg button{border:0;background:transparent;padding:5px 14px;border-radius:6px;font:inherit;font-size:13px;color:var(--text);cursor:pointer;white-space:nowrap}
+.seg button.on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:600}
+#sysSeg button.on[data-sys=t]{color:var(--t)}#sysSeg button.on[data-sys=s]{color:var(--s)}
+.grow{flex:1}.hint{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#center{position:relative;overflow:hidden;background:#eef0f4}
+#center canvas.three{display:block}
+.labels{position:absolute;top:0;left:0;pointer-events:none}
+.lbl{pointer-events:auto;cursor:pointer;background:rgba(255,255,255,.93);border:1px solid #d1d1d6;border-radius:6px;padding:1px 7px;font-size:12px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.lbl:hover{border-color:var(--accent);color:var(--accent)}
+.lbl.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+#diag{margin-top:14px}
+#diag:empty{display:none}
+.dg-h{font-size:16px;font-weight:700;margin:0 0 2px}
+.dg-sub{color:var(--muted);margin:0 0 18px;max-width:880px}
+.flow{display:flex;gap:0;max-width:900px}
+.flow.v{flex-direction:column}
+.flow.h{flex-direction:row;flex-wrap:wrap;align-items:stretch;row-gap:14px}
+.step{background:#fff;border:1px solid #dcdce1;border-radius:10px;padding:10px 14px;position:relative}
+.flow.h .step{flex:1 1 150px;max-width:210px}
+.step .num{display:inline-flex;width:20px;height:20px;border-radius:50%;background:#eef0f4;color:#3a3a3c;font-size:11px;font-weight:700;align-items:center;justify-content:center;margin-right:6px}
+.step b{font-size:14px}
+.step p{margin:4px 0 0;color:#48484a;font-size:13px}
+.step.go{cursor:pointer}
+.step.go:hover{border-color:var(--accent)}
+.step.go{padding-bottom:20px}
+.step.go::after{content:"Open ›";position:absolute;right:10px;bottom:5px;font-size:11px;color:#aeaeb2}
+.step.hl{border:2px solid var(--accent);box-shadow:0 0 0 4px rgba(10,132,255,.12)}
+body.sys-s .step.hl{border-color:var(--s);box-shadow:0 0 0 4px rgba(175,82,222,.12)}
+.arr{color:#aeaeb2;text-align:center;font-size:16px;line-height:1;padding:4px 0}
+.flow.h .arr{display:flex;align-items:center;padding:0 6px}
+.fgroup{font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 6px;letter-spacing:.03em}
+.fgroup:first-child{margin-top:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;max-width:980px}
+.card{background:#fff;border:1px solid #dcdce1;border-radius:10px;padding:12px 14px;cursor:pointer}
+.card:hover{border-color:var(--accent)}
+.card.hl{border:2px solid var(--accent)}
+body.sys-s .card.hl{border-color:var(--s)}
+.card b{display:block;font-size:14px}.card .en{color:#aeaeb2;font-size:11px}
+.card p{margin:6px 0 0;color:#48484a;font-size:13px}
+.card .k{font-size:11px;color:#aeaeb2;margin-top:6px}
+table.dt{border-collapse:collapse;background:#fff;border:1px solid #dcdce1;border-radius:10px;overflow:hidden;max-width:960px;width:100%}
+table.dt th,table.dt td{border-bottom:1px solid #f0f0f2;padding:8px 12px;text-align:left;vertical-align:top;font-size:13px}
+table.dt th{background:#fafafc;color:var(--muted);font-weight:600}
+.demo{background:#fff;border:1px solid #dcdce1;border-radius:10px;padding:10px 12px;max-width:960px;margin-top:4px}
+.demo h4{margin:0 0 4px;font-size:13px}
+.demo .ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:3px 0;font-size:12.5px}
+.demo .ctl input[type=range]{width:110px}
+.demo .ctl .v{font-family:"SF Mono",Menlo,monospace;font-size:12px;min-width:48px}
+.demo canvas{width:100%;display:block;background:#fcfcfd;border:1px solid #f0f0f2;border-radius:8px;margin-top:6px}
+.demo .note{font-size:11.5px;color:var(--muted);margin-top:4px}
+.chk{display:grid;grid-template-columns:fit-content(48%) minmax(0,1fr);gap:1px 10px;font-size:12px;margin-top:4px}
+.chk .ok{color:#1f8a3b;font-weight:700}.chk .no{color:#d70015;font-weight:700}
+.legend{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:11.5px;color:#48484a;margin:3px 0}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+#labCtl{background:#f7f8fa;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px;display:none;margin-bottom:10px}
+#labCtl h4{margin:0 0 6px;font-size:13px}
+#labCtl .ctl{display:flex;align-items:center;gap:8px;margin:5px 0;flex-wrap:wrap}
+#labCtl .ctl input[type=range]{flex:1;min-width:110px}
+#labCtl .v{font-family:"SF Mono",Menlo,monospace;font-size:12px;min-width:54px;text-align:right}
+#labCtl canvas{width:100%;height:60px;background:#fafafa;border:1px solid #f0f0f2;border-radius:6px;margin-top:4px}
+#labCtl .ro{font-size:12px;color:#3a3a3c}
+#insetCap{position:absolute;right:12px;bottom:196px;z-index:5;font-size:12px;background:rgba(255,255,255,.93);border:1px solid var(--border);border-radius:6px;padding:2px 8px;display:none}
+#toggles{position:absolute;top:12px;left:12px;z-index:6;display:none;gap:6px;flex-wrap:wrap;justify-content:flex-start;max-width:calc(100% - 24px)}
+.tg{border:1px solid #d1d1d6;background:rgba(255,255,255,.93);border-radius:14px;padding:3px 11px;font:inherit;font-size:12px;cursor:pointer;color:var(--muted)}
+.tg.on{color:var(--text);border-color:#8e8e93;font-weight:600}
+#pad{position:relative;width:100%;height:96px;background:#f2f4f8;border:1px solid #dcdce1;border-radius:8px;cursor:crosshair;touch-action:none;margin-top:4px}
+#pad .dot{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#0a84ff;box-shadow:0 0 0 4px rgba(10,132,255,.2);pointer-events:none}
+#pad .ax{position:absolute;font-size:11px;color:#8e8e93;pointer-events:none}
+#legend3d{background:#fff;border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;display:none;margin-bottom:12px}
+#legend3d div{display:flex;align-items:center;gap:6px}
+#legend3d i{width:10px;height:10px;border-radius:50%;display:inline-block}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;background:#eef0f4;z-index:20;text-align:center}
+#left{overflow:auto;background:var(--surface);border-right:1px solid var(--border);padding:14px 18px 40px}
+#nav{position:sticky;top:-14px;background:var(--surface);padding:10px 0 6px;margin:-14px 0 8px;z-index:2;border-bottom:1px solid #f0f0f2}
+.navrow{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.nb{border:1px solid #d1d1d6;background:#fff;border-radius:16px;padding:2px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--text)}
+.nb:hover{border-color:var(--accent)}
+.nb.on{background:var(--accent);border-color:var(--accent);color:#fff}
+body.sys-s .nb.on{background:var(--s);border-color:var(--s)}
+.nb.path{border-color:var(--accent);color:var(--accent)}
+body.sys-s .nb.path{border-color:var(--s);color:var(--s)}
+.navrow.sub{padding-left:10px;border-left:2px solid #e5e5ea}
+#left h2{font-size:17px;margin:2px 0 0}
+#head{margin-bottom:8px}
+#head .sum{margin:4px 0 0;font-size:13px}
+#left .en{color:var(--muted);font-size:12px;font-weight:400;margin-left:6px}
+#left .crumbs{font-size:12px;color:var(--muted);margin-bottom:4px}
+#left .crumbs a{color:var(--muted);cursor:pointer}#left .crumbs a:hover{color:var(--accent)}
+#left .sum{font-weight:600;margin:6px 0 10px}
+#left h3{font-size:12px;color:var(--muted);font-weight:600;margin:16px 0 6px}
+#left p{margin:0 0 7px}
+.f{background:#f5f5f7;border-radius:6px;padding:6px 10px 2px;margin-bottom:6px;overflow-x:auto}
+.f small{display:block;font-family:-apple-system,"PingFang SC",sans-serif;color:var(--muted);font-size:11px}
+table.kv{border-collapse:collapse;width:100%;font-size:13px}
+table.kv td{border-bottom:1px solid #f0f0f2;padding:4px 2px;vertical-align:top}
+table.kv td:first-child{color:var(--muted);width:40%}
+.code{font-family:"SF Mono",Menlo,monospace;font-size:12px;background:#f5f5f7;border-radius:6px;padding:6px 8px;word-break:break-all}
+.why{background:#f4f9ff;border-left:3px solid #9cc7ff;padding:7px 10px;border-radius:0 6px 6px 0;font-size:13px}
+body.sys-s .why{background:#faf4fd;border-left-color:#d7a6ee}
+.kids{display:flex;flex-wrap:wrap;gap:6px}
+.kids span{border:1px solid var(--border);border-radius:12px;padding:2px 9px;font-size:12px;cursor:pointer}
+.kids span:hover{border-color:var(--accent);color:var(--accent)}
+.btn{border:1px solid #c7c7cc;background:#fff;border-radius:7px;padding:4px 11px;font:inherit;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+select{font:inherit;font-size:13px;padding:2px 6px;border-radius:6px;border:1px solid #c7c7cc}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body class="sys-t">
+<div id="app">
+  <header>
+    <h1>Robotic Haircutting · Design Breakdown</h1>
+    <div class="seg" id="sysSeg"><button data-sys="t" class="on">TeleHairing teleoperation</button><button data-sys="s">RoboHairSim simulator</button></div>
+    <div class="grow"></div>
+    <span class="hint">Pick a part on the left · the 3D scene on the right follows · Esc goes up a level</span>
+  </header>
+  <section id="left"><div id="nav"></div><div id="head"></div><div id="labCtl"></div><div id="legend3d"></div><div id="diag"></div><div id="panelBody"></div></section>
+  <main id="center">
+    <div id="loading">Loading…</div>
+    <div id="toggles"></div>
+    <div id="insetCap">Operator side: the phone you are moving</div>
+  </main>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
+const $ = s => document.querySelector(s);
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const D2R = Math.PI / 180;
+const md = t => esc(t);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// =====================================================================================
+// =====================================================================================
+const NODES = [];
+const N = (id, parent, name, en, o = {}) => NODES.push({ id, parent, name, en, ...o });
+
+// <<PUBLIC_NODES Public version (English): system framework and what each part does; no implementation details, no formulas.
+// The personal version does not use this table; build_public.py swaps it in for the detailed nodes.
+const PUBLIC_NODES = [];
+const P = (id, parent, name, en, o = {}) => PUBLIC_NODES.push({ id, parent, name, en, ...o });
+
+P('t_root', null, 'TeleHairing teleoperation system', '', {
+  sum: 'A barber moves a hand-held phone at a remote site; in the lab, a robot arm holding a clipper makes the same motion next to a mannequin head.',
+  what: ['The system has three parts. The operator side turns the motion of the phone in the barber\'s hand into pose data. A cloud relay forwards messages when the two sites cannot reach each other directly. The robot side turns the pose into robot motion and handles all safety checks.',
+    'The barber watches the scene through a feedback camera on the robot side (streamed back over a video call during the experiments) and decides the next move from that view.'],
+  why: 'Teleoperation first: the hardest decisions (where and how to cut) stay with the person, while the robot executes precisely and keeps things safe. This lets communication, execution and safety be built solidly before handing more of the task to autonomy step by step.',
+  photos: [['telehairing_fig1_architecture.jpg', 'System overview: operator side on the left (an AprilTag standing on the desk, the barber holding a phone); robot side on the right (robot arm, clipper, mannequin head, feedback camera)']],
+  view: { type: 'flow', dir: 'h', title: 'System framework', steps: [
+    { t: 'Operator side', d: 'The phone moves in front of a fixed AprilTag and estimates its own pose', go: 't_client' },
+    { t: 'Cloud relay', d: 'Forwards messages when the two sites cannot connect directly', go: 't_cloud' },
+    { t: 'Robot side', d: 'Turns the pose into robot motion and keeps it safe', go: 't_server' },
+    { t: 'Robot arm and clipper', d: 'A UR10e carries the clipper around the head', go: 't_hw' }],
+    after: [{ g: 'Closing the loop' }, { t: 'Live view', d: 'A feedback camera sends the robot-side view back to the barber' }, { g: 'Try it' }, { t: 'Try it: teleoperate with a phone', d: 'Drag the pad to move the phone and watch the robot follow', go: 't_try' }] } });
+P('t_try', 't_root', 'Try it: teleoperate with a phone', '', { scene: ['t_ur10e', 't_tool'],
+  sum: 'Dragging the pad on the left is moving the phone on the operator side; the robot arm on the robot side follows with the clipper.',
+  what: ['Drag left and right to go around the head, up and down to raise or lower, and use the slider to push towards the scalp or pull away. The red dot is where you want the clipper to go; the green dot is where it actually is.',
+    'Things to try: raise the network delay and watch the robot lag behind; push the clipper hard into the head and watch the safety boundary stop it outside and let it slide along the surface only; press "Phone blocked" and watch the robot stop when the tag is lost, then re-align.'],
+  view: { type: 'lab3d', lab: 'try' } });
+P('t_client', 't_root', 'Operator side', '', { scene: ['t_cube'],
+  sum: 'The barber holds a phone and moves it in front of an AprilTag fixed on the desk; the phone is the barber\'s "virtual clipper".',
+  what: ['A web page in the phone browser uses the camera to detect the AprilTag in real time and estimates where the phone is and which way it points relative to the tag. No app needs to be installed.',
+    'The estimated pose goes to the operator-side computer and on to the robot side. The barber can also switch the clipper on and off from the web page.'],
+  why: 'A phone and a printed tag make a cheap input device that works anywhere; because the tag never moves, it gives a stable reference frame.' });
+P('t_cloud', 't_root', 'Cloud relay', '', {
+  sum: 'The operator side and the robot side are usually on different networks, so both connect to a cloud server that forwards messages between them.',
+  what: ['The experiments compared three deployments: both sides on the same local network; both sides local but going through the cloud relay; and the barber at a remote site going through the cloud relay.', 'The relay stamps every message it forwards with a time, so it is possible to analyse afterwards how long each leg took.'] });
+P('t_server', 't_root', 'Robot side', '', { scene: ['t_ur10e'],
+  sum: 'The computer next to the robot: it turns the received pose into robot motion and handles all safety checks.',
+  what: ['The robot side receives only the raw pose data; all conversion, smoothing and safety checking happen here. If the network or the operator side goes wrong, the robot side is the safety net.',
+    'It does three main things: smooth the motion, re-align after the tag is lost, and keep the clipper outside the safety boundary around the head.'],
+  why: 'Safety logic sits closest to the robot, so no problem coming from the network or the operator side can bypass it.' });
+P('t_pipe', 't_server', 'Motion smoothing', '', {
+  sum: 'Hands shake and detection is noisy; copying them directly would make the robot jitter. The robot side first limits, filters and de-jitters the motion before sending it to the arm.',
+  what: ['Three steps: limit how far each step may go, to stop sudden jumps; low-pass filter to remove noise; and ignore very small changes to remove hand tremor.', 'Each step has a cost: the smoother the motion, the slower it follows. That is why every step can be switched on or off separately. Drag the parameters below to see the effect.'],
+  view: { type: 'demo', demo: 'pipeline', title: 'Motion smoothing: drag the parameters' } });
+P('t_rebase', 't_server', 'Re-aligning after the tag is lost', '', {
+  sum: 'When the phone turns away or is blocked and cannot see the tag for a while, the reference is re-aligned once the tag is seen again, so the robot does not suddenly jump.',
+  what: ['While the tag is not visible the robot stays still, but the barber\'s hand keeps moving. If the new position were used directly after the tag reappears, the robot would jump a long way.', 'So after a long enough loss, the system aligns "where the phone is now" with "where the robot is now" and continues from there. The cost is a fixed offset between the phone and the clipper, which the barber has to adapt to.'],
+  view: { type: 'state', title: 'Re-aligning after the tag is lost', demo: 'rebase', states: [
+    { id: 'track', label: 'Tracking', sub: 'The robot follows the phone', x: 140, y: 80 },
+    { id: 'gap', label: 'Tag not visible', sub: 'The robot holds still', x: 560, y: 80 },
+    { id: 'rebase', label: 'Re-align', sub: 'Current position becomes the new start', x: 350, y: 220 }],
+    edges: [['track', 'gap', 'Tag blocked'], ['gap', 'track', 'Seen again quickly'], ['gap', 'rebase', 'Seen again after a while'], ['rebase', 'track', 'Keep following']] } });
+P('t_gov', 't_server', 'Safety boundary', '', { scene: ['t_hull', 't_tool'],
+  sum: 'The mannequin head is wrapped in a shell that acts as a no-go zone; once the clipper gets close to the shell it can only slide along the surface or move outwards, never push further in.',
+  what: ['The shell is the convex hull of the head (the shape you get by tightly wrapping the head in cling film). A convex shape is fast to check and has no dents that could trap the clipper; the price is being over-cautious in concave areas such as behind the ears and the back of the neck.',
+    'However hard the barber pushes, the clipper stops outside the boundary and can still slide along it. Use the controls above to change the delay or switch the boundary off and watch how the clipper is stopped.'],
+  why: 'The clipper works right against the scalp; a shaky hand or a network hiccup could push it too far. This layer on the robot side guarantees that no input can drive the clipper into the head.',
+  view: { type: 'lab3d', lab: 'governor' } });
+P('t_hw', 't_root', 'Hardware', '', { scene: ['t_ur10e', 't_tool', 't_hull', 't_cube'],
+  sum: 'The collaborative robot arm, the clipper and its adapter, the mannequin head, and the reference tag on the operator side.',
+  what: ['Robot side: the UR10e and the mannequin head are on the same table; the clipper is mounted on the flange through a 3D-printed adapter, and a feedback camera stands on a tripod next to them.'] });
+P('t_ur10e', 't_hw', 'UR10e robot arm', '', {
+  sum: 'A 6-axis collaborative robot arm that carries the clipper around the head.',
+  what: ['The six joints are chained one after another; the position and direction of the end of the arm (the clipper) are set by all six joint angles together. Drag each joint above and watch the end of the arm move.'],
+  view: { type: 'lab3d', lab: 'fk' } });
+P('t_tool', 't_hw', 'Clipper and adapter', '', { scene: ['t_tool'],
+  sum: 'A round "UFO" clipper held on the end of the robot by a 3D-printed adapter, with a control board and a relay on the side.',
+  what: ['The adapter puts the clipper in the same place every time, so experiments can be repeated. The UFO clipper has a round cutting head that faces forwards.', 'The clipper in the 3D scene on the right is only a placeholder shape.'],
+  photos: [['telehairing_fig2_clipper.jpg', 'Clipper and adapter, with the control board and relay on the side']] });
+P('t_clipmod', 't_hw', 'Remote switch for the clipper', '', { scene: ['t_tool'],
+  sum: 'The clipper\'s manual button was replaced by a relay, so the barber can switch the clipper on and off from the web page.',
+  what: ['When the control board receives an on/off command, it closes the relay briefly, which is the same as pressing the clipper\'s button by hand.', 'Switching the clipper is handled separately from moving the robot: the clipper state is logged, but it is kept out of motion control.'],
+  why: 'The clipper\'s internal circuit is left untouched; only a relay is added across the button, so swapping in another clipper is easy.' });
+P('t_hull', 't_hw', 'Mannequin head and safety boundary', '', {
+  sum: 'The experiments use a mannequin head; its scanned model is used both for display and to build the safety boundary shell.', what: ['All experiments so far use a static mannequin head; none have been done on a real person.'] });
+P('t_cube', 't_hw', 'AprilTag reference', '', {
+  sum: 'An AprilTag standing on the operator\'s desk. It never moves and serves as the reference for the barber\'s motion.', what: ['The tag stays still and the phone moves in front of it; when the phone turns too far to see the tag, "re-aligning after the tag is lost" kicks in.'] });
+
+P('s_root', null, 'RoboHairSim simulator', '', {
+  sum: 'A computer simulation of a robot cutting hair with a clipper: a scanned mannequin head grows 2,200 hairs, toolpaths are planned, the robot executes them, and the result is evaluated.',
+  lab3d: 'replay',
+  what: ['Planning has two stages. First, considering only the hair and the clipper, work out how the clipper should move to cut the whole area. Then check whether the robot can actually reach every point, whether it would hit the head, and whether a joint would swing suddenly; pieces that do not work are split and retried, and the pieces that work are linked into one continuous motion.', 'The same rule for "was this hair cut?" is used in planning, execution and evaluation, so it is clear whether a missed hair is a toolpath problem or a robot-reach problem.',
+    'The robot can be mounted in three ways: fixed behind the head, hanging upside down above the head, or on a circular rail around the head. Choose the mounting and region above and press Play; the scene on the right shows the robot\'s actual execution. Hair the clipper passes over is cut short and changes colour, and with the rail mounting the base slides along the rail to a new station.'],
+  view: { type: 'flow', dir: 'h', title: 'Simulation pipeline', steps: [
+    { t: 'Head and hair', d: 'Scanned head with 2,200 hairs in 5 regions', go: 's_scene' },
+    { t: 'Toolpath planning', d: 'Parallel passes against the hair flow, plus extra passes for what is missed', go: 's_cam' },
+    { t: 'Robot execution', d: 'Three mountings; play the execution on the right' },
+    { t: 'Evaluation', d: 'Layer by layer, find where hairs were lost', go: 's_eval' }],
+    after: [{ g: 'More' }, { t: 'How the clipper cuts a hair', d: 'Within a small zone around the blade, pushing against the hair flow', go: 's_predicate' }, { t: 'Real-robot validation', d: 'Running the planned trajectories on the lab robot', go: 's_real' }] } });
+P('s_scene', 's_root', 'Head and hair', '', { view: { type: 'scene3d' },
+  sum: 'The scanned mannequin head grows 2,200 hairs, each made of 12 points; the scalp is divided into 5 regions: back, left, right, top-left and top-right.',
+  what: ['Each region is roughly flat and its hairs point in a similar direction (the hair flow), so toolpaths are planned one region at a time.', 'Hairs droop under gravity and rest on the scalp; this only affects how realistic they look, not whether they get cut.'] });
+P('s_predicate', 's_root', 'How the clipper cuts a hair', '', {
+  sum: 'For a hair to be cut, its root must fall in a small zone around the blade, and the clipper must be pushed against the direction the hair grows.',
+  what: ['Three conditions must all hold: the root is within the blade width, the blade is neither too far from nor too deep into the scalp, and the push direction is close enough to the direction against the hair flow.', 'Pushing with the hair, or lifting the blade too high, cuts nothing. Drag the hair direction, blade height and clipper position below to try it.'],
+  view: { type: 'demo', demo: 'predicate', title: 'How the clipper cuts a hair' } });
+P('s_cam', 's_root', 'Toolpath planning', '', {
+  sum: 'Ignoring the robot for now, plan a set of passes from the hair and the clipper alone that cuts the whole region.',
+  what: ['The idea is borrowed from CNC machining: the scalp is the "workpiece surface" and the clipper is the "cutting tool". The toolpath is a set of parallel strips laid along the hair, and every pass pushes against the hair.', 'Neighbouring strips overlap, and they are packed more tightly where the surface is steeper. Where the hair flow curves too much for the main passes, the remaining hairs are grouped into clusters and a few extra passes are added.'],
+  view: { type: 'demo', demo: 'raster', title: 'Toolpaths: parallel strips, against the flow, extra passes' } });
+P('s_rail', 's_root', 'Circular rail', '', {
+  sum: 'The robot base sits on an arc-shaped rail centred on the head and can slide around it, moving to the side to reach the side of the head.', what: ['The base always faces the centre of the rail; its position is set by a single angle. Drag the angle below to see where the base is and which way it faces.'],
+  view: { type: 'demo', demo: 'rail', title: 'Circular rail (top view)' } });
+P('s_eval', 's_root', 'Evaluation', '', {
+  sum: 'Four coverage layers, each stricter than the one before; the layer where a hair drops out tells which step caused the problem.',
+  what: ['Geometric coverage: the blade passed over the root. Task coverage: it also pushed against the hair. Execution coverage: the robot actually got there. Chain coverage: those pieces can also be linked into one continuous motion.', 'The difference between two layers is a loss whose cause can be traced: the toolpath went the wrong way, the robot could not reach, or the pieces could not be linked.'],
+  view: { type: 'demo', demo: 'layers', title: 'Four coverage layers' } });
+P('s_real', 's_root', 'Real-robot validation', '', {
+  sum: 'The trajectories planned in simulation were run on the lab\'s UR10e (dry run: clipper unpowered, no head) to check that simulation and real robot agree.',
+  what: ['First check that the simulation and the real robot use the same coordinate conventions, then send the joint trajectory. The real clipper is longer than the simulated one and is mounted at a different angle, so planning uses the measured dimensions.'],
+  photos: [['lab_layout_robot_and_head.jpg', 'The lab: the robot arm on the left, the mannequin head on the table on the right']] });
+P('s_holder', 's_real', 'Clipper holder SH_V5', '', {
+  sum: 'The 3D-printed holder used in the real-robot runs: two clamping plates with foam padding hold a white clipper; the back connects to a force sensor and a quick changer.',
+  what: ['The quick changer lets the clipper be removed as a unit and swapped for another tool; the force sensor between the clipper and the robot measures contact force directly. A control board and relay on the plate switch the clipper on and off.'],
+  photos: [['clipper_mount_side.jpg', 'The holder: two plates with foam clamp the clipper; the control board and relay sit on top'], ['clipper_on_robot_ft300_toolchanger.jpg', 'Mounted on the robot arm']],
+  view: { type: 'demo', demo: 'holderSim', title: 'SH_V5 design (drag to rotate)' } });
+// PUBLIC_NODES>>
+PUBLIC_NODES.forEach(n => NODES.push(n));
+const ALIAS = { t_servo: 't_server', t_cback: 't_client', t_detect: 't_client', s_frames: 's_predicate', s_adapters: 's_root', s_mount: 's_root', s_head: 's_scene' };
+
+const NODE = Object.fromEntries(NODES.map(n => [n.id, n]));
+const kids = id => NODES.filter(n => n.parent === id);
+const canon = id => NODE[id] ? id : (ALIAS[id] && NODE[ALIAS[id]] ? ALIAS[id] : id);
+const isDesc = (a, b) => { for (let n = NODE[a]; n; n = NODE[n.parent]) if (n.id === b) return true; return false; };
+const depth = id => { let d = 0; for (let n = NODE[id]; n?.parent; n = NODE[n.parent]) d++; return d; };
+const sysOf = id => id[0];
+function resolveView(id) {
+  const n = NODE[id];
+  if (n.view) return { view: n.view, owner: id };
+  if (kids(id).length) return { view: { type: 'grid' }, owner: id };
+  return n.parent ? resolveView(n.parent) : { view: { type: 'grid' }, owner: id };
+}
+
+// =====================================================================================
+// =====================================================================================
+const center = $('#center');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.domElement.className = 'three';
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+center.prepend(renderer.domElement);
+const labelRenderer = new CSS2DRenderer(); labelRenderer.domElement.className = 'labels'; center.appendChild(labelRenderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef0f4);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 60);
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+function resize() { const w = center.clientWidth, h = center.clientHeight; renderer.setSize(w, h); labelRenderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(center);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb8bcc6, 1.7));
+const sun = new THREE.DirectionalLight(0xffffff, 1.7); sun.position.set(2.5, -2, 5); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 15 }); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ color: 0xe2e4e9, roughness: 1 })); floor.receiveShadow = true; scene.add(floor);
+const grid = new THREE.GridHelper(14, 28, 0xcfd2d8, 0xd9dbe0); grid.rotation.x = Math.PI / 2; grid.position.z = 0.001; scene.add(grid);
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.08, ...o });
+const box = (x, y, z, m) => new THREE.Mesh(new THREE.BoxGeometry(x, y, z), m);
+function cylZ(r, h, m, seg = 32) { const g = new THREE.CylinderGeometry(r, r, h, seg); g.rotateX(Math.PI / 2); return new THREE.Mesh(g, m); }
+function cylX(r, h, m, seg = 28) { const g = new THREE.CylinderGeometry(r, r, h, seg); g.rotateZ(Math.PI / 2); return new THREE.Mesh(g, m); }
+
+const pickables = { t: [], s: [] };
+function tag(obj, node, { shadow = true } = {}) {
+  node = canon(node);
+  obj.traverse(o => {
+    if (!o.isMesh) return;
+    o.material = o.material.clone();
+    Object.assign(o.userData, { node, baseOpacity: o.material.opacity, baseTransparent: o.material.transparent });
+    o.castShadow = shadow; o.receiveShadow = shadow;
+    pickables[sysOf(node)].push(o);
+  });
+  return obj;
+}
+const labels3d = [];
+function label3d(text, node, parent, offset) {
+  node = canon(node);
+  const a = new THREE.Object3D(); a.position.copy(offset); parent.add(a);
+  const div = document.createElement('div'); div.className = 'lbl'; div.textContent = text;
+  div.addEventListener('pointerdown', e => e.stopPropagation());
+  div.addEventListener('click', e => { e.stopPropagation(); select(node); });
+  const o = new CSS2DObject(div); o.center.set(0.5, 1); a.add(o);
+  labels3d.push({ node, o, div });
+}
+
+function buildArm(DH, radii, parent) {
+  const mArm = mat(0xd9dce0, { roughness: 0.4 }), mCap = mat(0x3d434c), mRing = mat(radii.ring);
+  const jointGroups = [], visGroups = [], linkGroups = []; let p = parent;
+  for (let i = 0; i < 6; i++) {
+    const jg = new THREE.Group(); p.add(jg); jointGroups.push(jg);
+    const vis = new THREE.Group(); jg.add(vis); visGroups.push(vis);
+    const r = radii.h[i], l = radii.l[i], z0 = i === 0 ? l / 2 + 0.02 : 0;
+    const h = cylZ(r, l, mArm); h.position.z = z0; vis.add(h);
+    const ring = cylZ(r * 1.01, l * 0.08, mRing); ring.position.z = z0 + l / 2 - l * 0.08; vis.add(ring);
+    const cap = cylZ(r * 0.85, 0.005, mCap); cap.position.z = z0 + l / 2 + 0.0025; vis.add(cap);
+    const a = DH.a[i], d = DH.d[i];
+    if (a !== 0) { const t = cylX(radii.tube[i], Math.abs(a), mArm); t.position.set(a / 2, 0, d); vis.add(t); }
+    if (i >= 3 && d !== 0) { const t = cylZ(radii.tube[i], d, mArm); t.position.z = d / 2; vis.add(t); }
+    const lg = new THREE.Group(); lg.position.set(a, 0, d); lg.rotation.x = DH.al[i]; jg.add(lg); linkGroups.push(lg); p = lg;
+  }
+  return { jointGroups, visGroups, linkGroups, flange: linkGroups[5], setQ(q) { for (let i = 0; i < 6; i++) jointGroups[i].rotation.z = q[i]; } };
+}
+
+// =====================================================================================
+// =====================================================================================
+const teleGroup = new THREE.Group(); scene.add(teleGroup);
+const DH10 = { d: [0.1807, 0, 0, 0.17415, 0.11985, 0.11655], a: [0, -0.6127, -0.57155, 0, 0, 0], al: [Math.PI / 2, 0, 0, Math.PI / 2, -Math.PI / 2, 0] };
+const TIP = 0.097;
+const robotBase = new THREE.Group(); robotBase.position.set(0, 0, 0.8); teleGroup.add(robotBase);
+const ROBOT_ORIGIN = robotBase.position.clone();
+{
+  const ped = new THREE.Group();
+  const top = box(1.75, 0.8, 0.04, mat(0x2c3036)); top.position.set(0.35, 0, -0.02); ped.add(top);
+  for (const [x, y] of [[-0.48, -0.36], [1.18, -0.36], [-0.48, 0.36], [1.18, 0.36]]) { const l = box(0.05, 0.05, 0.76, mat(0x3d434c)); l.position.set(x, y, -0.42); ped.add(l); }
+  const plate = cylZ(0.095, 0.015, mat(0x8e949c)); plate.position.z = 0.0075; ped.add(plate);
+  robotBase.add(ped); tag(ped, 't_ur10e');
+}
+const ur10 = buildArm(DH10, { h: [0.075, 0.075, 0.062, 0.047, 0.047, 0.047], l: [0.16, 0.19, 0.15, 0.12, 0.12, 0.1], tube: [0, 0.054, 0.044, 0.04, 0.04, 0.04], ring: 0x6d9bd8 }, robotBase);
+ur10.visGroups.forEach(v => tag(v, 't_ur10e'));
+label3d('UR10e', 't_ur10e', ur10.jointGroups[2], V(0, 0, 0.12));
+const toolGroup = new THREE.Group(); ur10.flange.add(toolGroup);
+{
+  const g = new THREE.Group();
+  const body = cylZ(0.045, 0.085, mat(0x9aa0a8, { roughness: 0.6 })); body.position.z = 0.0425; g.add(body);
+  const face = cylZ(0.04, 0.012, mat(0x1c1f24)); face.position.z = 0.091; g.add(face);
+  toolGroup.add(g); tag(g, 't_tool');
+  label3d('Clipper (placeholder shape)', 't_tool', toolGroup, V(0.07, 0, 0.06));
+}
+{
+  const cb = box(0.45, 0.26, 0.62, mat(0x5d636b)); cb.position.set(-0.45, -0.6, 0.31);
+  const g = new THREE.Group(); g.add(cb); teleGroup.add(g); tag(g, 't_servo');
+  const pc = new THREE.Group();
+  const table = box(0.7, 0.5, 0.03, mat(0xc8b59a)); table.position.set(-0.45, -1.2, 0.72); pc.add(table);
+  for (const [x, y] of [[-0.77, -1.42], [-0.13, -1.42], [-0.77, -0.98], [-0.13, -0.98]]) { const l = box(0.03, 0.03, 0.71, mat(0x8e949c)); l.position.set(x, y, 0.355); pc.add(l); }
+  const tower = box(0.2, 0.42, 0.42, mat(0x2c3036)); tower.position.set(-0.62, -1.2, 0.22); pc.add(tower);
+  const mon = box(0.5, 0.03, 0.3, mat(0x1c1f24)); mon.position.set(-0.45, -1.36, 0.95); pc.add(mon);
+  const st = box(0.04, 0.04, 0.12, mat(0x2c3036)); st.position.set(-0.45, -1.37, 0.79); pc.add(st);
+  teleGroup.add(pc); tag(pc, 't_server');
+  label3d('Server (robot side)', 't_server', teleGroup, V(-0.45, -1.3, 1.15));
+  label3d('UR control box (RTDE)', 't_servo', teleGroup, V(-0.45, -0.6, 0.66));
+}
+const HX = 0.85;
+const headStation = new THREE.Group(); headStation.position.set(HX, 0, 0); teleGroup.add(headStation);
+const headGroup = new THREE.Group(); headGroup.position.set(HX, 0, 0.8 + 0.074 - 0.006); headGroup.rotation.z = -Math.PI / 2; headGroup.scale.setScalar(0.001); teleGroup.add(headGroup);
+const HEAD_C = V(2, 10, 150);
+const toWorld = l => headGroup.localToWorld(l.clone());
+label3d('Head + convex hull', 't_hull', headGroup, V(0, 0, 320));
+
+{
+  const g = new THREE.Group();
+  const camBody = box(0.09, 0.05, 0.05, mat(0x1c1f24)); camBody.position.z = 1.32; g.add(camBody);
+  const lens = cylX(0.018, 0.02, mat(0x0b0d10)); lens.position.set(-0.05, 0, 1.32); g.add(lens);
+  for (let k = 0; k < 3; k++) { const a = k * 2.1, leg = cylZ(0.008, 1.32, mat(0x3d434c)); leg.position.set(Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0.64); leg.rotation.set(Math.sin(a) * 0.17, -Math.cos(a) * 0.17, 0); g.add(leg); }
+  g.position.set(HX + 0.75, -0.75, 0); g.rotation.z = -Math.PI / 4;
+  teleGroup.add(g); tag(g, 't_root');
+  label3d('Feedback camera (view sent back over a video call)', 't_root', g, V(0, 0, 1.45));
+}
+const OP = V(-2.55, 1.9, 0), OP_CUBE = OP.clone().add(V(0.05, 0.05, 0.85)), OP_PHONE = OP_CUBE.clone().add(V(0.32, -0.38, 0.22));
+const cubeGroup = new THREE.Group(); cubeGroup.position.copy(OP_CUBE); teleGroup.add(cubeGroup);
+let phone;
+{
+  const desk = new THREE.Group();
+  const top = box(1.2, 0.65, 0.04, mat(0xd8c4a5)); top.position.set(OP.x, OP.y, 0.74); desk.add(top);
+  for (const [dx, dy] of [[-0.56, -0.28], [0.56, -0.28], [-0.56, 0.28], [0.56, 0.28]]) { const l = box(0.04, 0.04, 0.72, mat(0x8e949c)); l.position.set(OP.x + dx, OP.y + dy, 0.36); desk.add(l); }
+  teleGroup.add(desk); tag(desk, 't_client');
+  const lap = new THREE.Group();
+  const kb = box(0.34, 0.24, 0.015, mat(0xb8bcc2, { metalness: 0.5 })); kb.position.z = 0.0075; lap.add(kb);
+  const sc = box(0.34, 0.012, 0.22, mat(0xb8bcc2, { metalness: 0.5 })); sc.position.set(0, 0.125, 0.11); sc.rotation.x = -0.25; lap.add(sc);
+  const disp = box(0.31, 0.002, 0.19, new THREE.MeshStandardMaterial({ color: 0x24456b, emissive: 0x18324f })); disp.position.set(0, 0.118, 0.11); disp.rotation.x = -0.25; lap.add(disp);
+  lap.position.set(OP.x - 0.3, OP.y + 0.05, 0.76); teleGroup.add(lap); tag(lap, 't_cback');
+  phone = new THREE.Group();
+  phone.add(box(0.078, 0.16, 0.01, mat(0x1c1f24, { roughness: 0.3 })));
+  const lens = cylZ(0.008, 0.006, mat(0x0b0d10)); lens.position.set(0.02, 0.06, 0.007); phone.add(lens);
+  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), mat(0xe0b89a)); hand.scale.set(1, 1.3, 0.7); hand.position.set(0, -0.07, -0.02); phone.add(hand);
+  phone.position.copy(OP_PHONE); teleGroup.add(phone); phone.lookAt(OP_CUBE);
+  tag(phone, 't_detect');
+  label3d('Client (operator side)', 't_client', teleGroup, OP.clone().add(V(0, 0.2, 1.45)));
+  label3d('Phone (hand-held)', 't_detect', phone, V(0, 0.12, 0));
+  label3d('Client backend', 't_cback', lap, V(0, 0.1, 0.28));
+}
+const camLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V()]), new THREE.LineDashedMaterial({ color: 0x0a84ff, dashSize: 0.02, gapSize: 0.015 })); teleGroup.add(camLine);
+const CLOUD = V(-1.25, 0.55, 2.15);
+{
+  const g = new THREE.Group(), m = mat(0xf7f9fc, { roughness: 0.9 });
+  for (const [x, y, z, r] of [[0, 0, 0, 0.2], [0.22, 0, -0.04, 0.15], [-0.22, 0.02, -0.05, 0.14], [0.08, 0.05, 0.12, 0.15], [-0.1, -0.05, 0.08, 0.13]]) { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), m); s.position.set(x, y, z); g.add(s); }
+  g.position.copy(CLOUD); teleGroup.add(g); tag(g, 't_cloud', { shadow: false });
+  label3d('Cloud relay', 't_cloud', g, V(0, 0, 0.36));
+}
+const curves = [
+  new THREE.CatmullRomCurve3([OP.clone().add(V(-0.3, 0.15, 1.0)), V(-2.1, 1.3, 2.0), CLOUD.clone().add(V(-0.15, 0, -0.1))]),
+  new THREE.CatmullRomCurve3([CLOUD.clone().add(V(0.1, -0.1, -0.12)), V(-0.8, -0.7, 1.9), V(-0.45, -1.36, 1.12)]),
+  new THREE.CatmullRomCurve3([V(-0.62, -1.2, 0.43), V(-0.6, -0.9, 0.02), V(-0.45, -0.74, 0.02), V(-0.45, -0.72, 0.15)]),
+  new THREE.CatmullRomCurve3([V(-0.25, -0.6, 0.1), V(-0.15, -0.35, 0.02), V(0, -0.14, 0.02), V(0, -0.13, 0.5)])];
+const flowMeshes = [];
+for (const c of curves) teleGroup.add(flowMeshes[flowMeshes.push(new THREE.Mesh(new THREE.TubeGeometry(c, 60, 0.005, 6), new THREE.MeshStandardMaterial({ color: 0x9fb0c6, transparent: true, opacity: 0.7 }))) - 1]);
+const packets = []; const pktGeo = new THREE.SphereGeometry(0.022, 12, 8);
+const pktMat = new THREE.MeshStandardMaterial({ color: 0x0a84ff, emissive: 0x0a3d80 });
+let pktTimer = 0;
+
+// =====================================================================================
+// =====================================================================================
+const SIM_Z = 0.75;
+const simGroup = new THREE.Group(); simGroup.position.z = SIM_Z; simGroup.visible = false; scene.add(simGroup);
+const DH5 = { d: [0.1625, 0, 0, 0.1333, 0.0997, 0.0996], a: [0, -0.425, -0.3922, 0, 0, 0], al: [Math.PI / 2, 0, 0, Math.PI / 2, -Math.PI / 2, 0] };
+const simBase = new THREE.Group(); simBase.matrixAutoUpdate = false; simGroup.add(simBase);
+const simBaseInner = new THREE.Group(); simBaseInner.rotation.z = Math.PI; simBase.add(simBaseInner);
+const ur5 = buildArm(DH5, { h: [0.062, 0.062, 0.05, 0.04, 0.04, 0.04], l: [0.13, 0.15, 0.12, 0.1, 0.1, 0.08], tube: [0, 0.045, 0.037, 0.034, 0.034, 0.034], ring: 0xb07ad6 }, simBaseInner);
+ur5.visGroups.forEach(v => tag(v, 's_adapters'));
+const simCarriage = box(0.2, 0.2, 0.04, mat(0x5d636b)); simCarriage.position.z = -0.02; simBaseInner.add(simCarriage); tag(simCarriage, 's_mount');
+label3d('UR5e', 's_adapters', ur5.jointGroups[2], V(0, 0, 0.1));
+let simLED;
+{
+  const g = new THREE.Group();
+  const ad = cylZ(0.008, 0.028, mat(0x3d434c)); ad.position.z = 0.014; g.add(ad);
+  const bodyM = box(0.016, 0.028, 0.012, mat(0x24272c)); bodyM.position.z = 0.034; g.add(bodyM);
+  const handle = box(0.03, 0.03, 0.12, mat(0x2a2d33)); handle.position.set(-0.03, 0, 0.0); handle.rotation.y = -0.5; g.add(handle);
+  const blade = box(0.007, 0.026, 0.005, mat(0xc8ccd2, { metalness: 0.7, roughness: 0.25 })); blade.position.z = 0.0425; g.add(blade);
+  for (let k = 0; k < 7; k++) { const t = box(0.008, 0.0018, 0.003, mat(0x9aa0a8)); t.position.set(0.004, -0.012 + k * 0.004, 0.0445); g.add(t); }
+  simLED = new THREE.Mesh(new THREE.SphereGeometry(0.004, 10, 8), new THREE.MeshStandardMaterial({ color: 0x334033 })); simLED.position.set(-0.012, 0, 0.03); g.add(simLED);
+  ur5.flange.add(g); tag(g, 's_frames');
+  const ax = new THREE.AxesHelper(0.04); ax.position.z = 0.045; ax.material.depthTest = false; ax.renderOrder = 9; ur5.flange.add(ax);
+  label3d('Clipper (TCP frame)', 's_frames', g, V(0, 0, 0.07));
+}
+const simHead = new THREE.Group(); simHead.position.set(0.6, 0, 0.04); simHead.rotation.z = -Math.PI / 2; simHead.scale.setScalar(0.0011); simGroup.add(simHead);
+label3d('Head · five regions', 's_head', simGroup, V(0.6, 0, 0.42));
+{
+  const p = cylZ(0.02, 0.05, mat(0xa3a9b1, { metalness: 0.5 })); p.position.set(0.6, 0, 0.02); simGroup.add(p); tag(p, 's_head');
+  const plat = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.02, 64), mat(0xd6d9df, { transparent: true, opacity: 0.55 })); plat.rotation.x = Math.PI / 2; plat.position.set(0.6, 0, -0.012); simGroup.add(plat);
+  const legs = cylZ(0.05, SIM_Z - 0.02, mat(0x8e949c)); legs.position.set(0.6, 0, -SIM_Z / 2 - 0.01); simGroup.add(legs);
+}
+const railGroup = new THREE.Group(); simGroup.add(railGroup);
+{
+  const tor = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.012, 10, 120, 120 * D2R), mat(0x8e949c, { metalness: 0.5 }));
+  tor.position.set(0.6, 0, 0); tor.rotation.z = 120 * D2R; railGroup.add(tor);
+  for (let th = 120; th <= 240; th += 15) { const m = box(0.03, 0.03, 0.012, mat(th === 180 ? 0xaf52de : 0x5d636b)); m.position.set(0.6 + 0.6 * Math.cos(th * D2R), 0.6 * Math.sin(th * D2R), 0.012); railGroup.add(m); }
+  tag(railGroup, 's_rail'); label3d('Circular rail 120°–240°', 's_rail', railGroup, V(0.6 + 0.6 * Math.cos(215 * D2R), 0.6 * Math.sin(215 * D2R), 0.06));
+}
+const ceilGroup = new THREE.Group(); simGroup.add(ceilGroup);
+{ const p = box(0.4, 0.4, 0.02, mat(0x8e949c, { transparent: true, opacity: 0.7 })); p.position.set(0.6, 0, 0.95); ceilGroup.add(p); const c = cylZ(0.02, 0.4, mat(0x8e949c)); c.position.set(0.6, 0, 1.15); ceilGroup.add(c); tag(ceilGroup, 's_mount'); }
+const toolpathGroup = new THREE.Group(); simGroup.add(toolpathGroup);
+let simHair = null;
+
+// =====================================================================================
+// =====================================================================================
+const _M = new THREE.Matrix4(), _A = new THREE.Matrix4();
+function dhMat(DH, i, th, M) { const ct = Math.cos(th), st = Math.sin(th), ca = Math.cos(DH.al[i]), sa = Math.sin(DH.al[i]); return M.set(ct, -st * ca, st * sa, DH.a[i] * ct, st, ct * ca, -ct * sa, DH.a[i] * st, 0, sa, ca, DH.d[i], 0, 0, 0, 1); }
+function fkTip(q) { _M.identity(); for (let i = 0; i < 6; i++) _M.multiply(dhMat(DH10, i, q[i], _A)); const e = _M.elements; return { x: [e[0], e[1], e[2]], y: [e[4], e[5], e[6]], z: [e[8], e[9], e[10]], p: [e[12] + e[8] * TIP, e[13] + e[9] * TIP, e[14] + e[10] * TIP] }; }
+const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function ikErr(q, T, out) { const f = fkTip(q); for (let k = 0; k < 3; k++) out[k] = T.p[k] - f.p[k];
+  let c3 = cr(f.z, T.z); const dz = f.z[0] * T.z[0] + f.z[1] * T.z[1] + f.z[2] * T.z[2];
+  if (dz < 0) { const n = Math.hypot(...c3) || 1e-9, s = (2 - Math.hypot(...c3) / n) ; c3 = c3.map(v => v / n * s); }
+  const c1 = cr(f.x, T.x); for (let k = 0; k < 3; k++) out[3 + k] = 0.5 * c3[k] + 0.05 * c1[k]; return out; }
+function solve6(A, b) { const n = 6, M = A.map((r, i) => [...r, b[i]]); for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; [M[c], M[p]] = [M[p], M[c]]; for (let r = c + 1; r < n; r++) { const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; } } const x = Array(n).fill(0); for (let r = n - 1; r >= 0; r--) { let s = M[r][n]; for (let k = r + 1; k < n; k++) s -= M[r][k] * x[k]; x[r] = s / M[r][r]; } return x; }
+const e0 = Array(6), e1 = Array(6);
+function ik(q, T, iters = 6) {
+  const h = 1e-5, J = Array.from({ length: 6 }, () => Array(6));
+  for (let it = 0; it < iters; it++) {
+    ikErr(q, T, e0); if (Math.hypot(...e0) < 1e-6) break;
+    for (let j = 0; j < 6; j++) { q[j] += h; ikErr(q, T, e1); q[j] -= h; for (let r = 0; r < 6; r++) J[r][j] = (e0[r] - e1[r]) / h; }
+    const A = Array.from({ length: 6 }, (_, r) => Array.from({ length: 6 }, (_, c) => { let s = r === c ? 0.0025 : 0; for (let k = 0; k < 6; k++) s += J[r][k] * J[c][k]; return s; }));
+    const y = solve6(A, e0); let dq = Array.from({ length: 6 }, (_, j) => { let s = 0; for (let r = 0; r < 6; r++) s += J[r][j] * y[r]; return s; });
+    const m = Math.max(...dq.map(Math.abs)); if (m > 0.15) dq = dq.map(v => v * 0.15 / m);
+    for (let j = 0; j < 6; j++) q[j] += dq[j];
+  }
+}
+function makeTarget(pW, zW, hintW) { const z = zW.clone().normalize(); let x = hintW.clone().cross(z); if (x.lengthSq() < 1e-6) x = V(1, 0, 0).cross(z); x.normalize(); const y = z.clone().cross(x); const p = pW.clone().sub(ROBOT_ORIGIN); return { p: [p.x, p.y, p.z], x: [x.x, x.y, x.z], y: [y.x, y.y, y.z], z: [z.x, z.y, z.z] }; }
+const q = [0, -1.3, 1.9, -2.2, -1.57, 0];
+function armMinZ(qq) {
+  _M.identity(); let mz = Infinity;
+  for (let i = 0; i < 6; i++) { _M.multiply(dhMat(DH10, i, qq[i], _A)); if (i >= 1) mz = Math.min(mz, _M.elements[14] + ROBOT_ORIGIN.z); }
+  return mz;
+}
+function initPose() {
+  const p = operatorPath(0, 14), w = toWorld(p), T = makeTarget(w, w.clone().sub(toWorld(HEAD_C)).negate(), V(0, 0, 1));
+  let best = null;
+  for (const q1 of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) for (const q2 of [-0.6, -1.2, -1.8]) for (const q3 of [1.2, 1.9, -1.2, -1.9]) {
+    const qq = [q1, q2, q3, -1.6, -1.57, 0];
+    ik(qq, T, 200); ikErr(qq, T, e0);
+    const res = Math.hypot(e0[0], e0[1], e0[2]), lift = armMinZ(qq) - ROBOT_ORIGIN.z;
+    const score = (res < 0.003 ? 0 : 100) + (lift < 0.08 ? 10 : 0) - lift;
+    if (!best || score < best.s) best = { s: score, q: qq };
+  }
+  best.q.forEach((v, i) => q[i] = v);
+}
+
+
+const GOV = { tipR: 80, dStop: 0, release: 10, off: 64 };
+let hullPlanes = null, hullMesh = null;
+function hullMax(p) { const H = hullPlanes; let m = -Infinity, idx = 0; for (let i = 0; i < H.n; i++) { const s = H.nx[i] * p.x + H.ny[i] * p.y + H.nz[i] * p.z + H.b[i]; if (s > m) { m = s; idx = i; } } return [m, idx]; }
+const hullClear = p => hullMax(p)[0] - GOV.tipR;
+const planeN = i => V(hullPlanes.nx[i], hullPlanes.ny[i], hullPlanes.nz[i]);
+function projectSafe(p) { const [m, i] = hullMax(p); if (m - GOV.tipR >= GOV.dStop - 1e-9) return p.clone(); return p.clone().addScaledVector(planeN(i), GOV.tipR + GOV.dStop - m); }
+function governor(des, prev) {
+  const [m, i] = hullMax(des); const inside = m - GOV.tipR < GOV.dStop;
+  if (!prev) return inside ? des.clone().addScaledVector(planeN(i), GOV.tipR + GOV.dStop - m) : des.clone();
+  const anchorP = projectSafe(prev), n = planeN(hullMax(anchorP)[1]);
+  const delta = des.clone().sub(anchorP);
+  if (inside) { const nc = delta.dot(n); delta.addScaledVector(n, -nc + Math.max(nc, 0)); }
+  if (delta.length() > GOV.release) delta.setLength(GOV.release);
+  const cand = anchorP.clone().add(delta);
+  if (hullClear(cand) >= GOV.dStop - 1e-9) return cand;
+  let lo = anchorP.clone(), hi = cand.clone();
+  for (let k = 0; k < 24; k++) { const mid = lo.clone().add(hi).multiplyScalar(0.5); if (hullClear(mid) >= GOV.dStop - 1e-9) lo = mid; else hi = mid; }
+  return lo;
+}
+function rayHull(c, dir) { const H = hullPlanes; let s = Infinity; for (let i = 0; i < H.n; i++) { const nd = H.nx[i] * dir.x + H.ny[i] * dir.y + H.nz[i] * dir.z; if (nd > 1e-9) { const v = -(H.nx[i] * c.x + H.ny[i] * c.y + H.nz[i] * c.z + H.b[i]) / nd; if (v < s) s = v; } } return s; }
+function operatorPath(t, clr) {
+  const az = (-90 + 62 * Math.sin(2 * Math.PI * t / 28)) * D2R, el = (24 + 22 * Math.sin(2 * Math.PI * t / 13 + 0.6)) * D2R;
+  const dir = V(Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el));
+  return HEAD_C.clone().addScaledVector(dir, rayHull(HEAD_C, dir) + GOV.tipR + (clr ?? (6 + 14 * Math.sin(2 * Math.PI * t / 7.3))));
+}
+
+// =====================================================================================
+// =====================================================================================
+const loader = new STLLoader();
+let HAIRS = null; const TASKS = {}, TOOLPATHS = {};
+async function loadAll() {
+  const [headGeo, supGeo, cubeGeo, hullJson, hairsJson, tpB, tpL] = await Promise.all([
+    loader.loadAsync('assets/head.stl'), loader.loadAsync('assets/support.stl'), Promise.resolve(null),
+    fetch('assets/hull.json').then(r => r.json()), fetch('assets/sim/hairs.json').then(r => r.json()),
+    fetch('assets/sim/toolpaths_back.json').then(r => r.json()), fetch('assets/sim/toolpaths_left.json').then(r => r.json())]);
+  TOOLPATHS.back = tpB; TOOLPATHS.left = tpL;
+  await Promise.all(['fixed_rear', 'ceiling', 'rail'].flatMap(m => ['back', 'left'].map(r => fetch(`assets/sim/task_${m}_${r}.json`).then(x => x.json()).then(j => { TASKS[`${m}_${r}`] = j; }))));
+  const hg = mergeVertices(headGeo.deleteAttribute('normal'), 1e-3); hg.computeVertexNormals();
+  const head = new THREE.Mesh(hg, mat(0xe6d2bf, { roughness: 0.75 })); headGroup.add(head); tag(head, 't_hull');
+  const head2 = new THREE.Mesh(hg, mat(0xe6d2bf, { roughness: 0.75 })); simHead.add(head2); tag(head2, 's_head');
+  const sm = new THREE.Mesh(supGeo, mat(0xf2f2f2, { roughness: 0.7 })); sm.scale.setScalar(0.001); sm.position.z = 0.8; headStation.add(sm); tag(sm, 't_hull');
+  {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 160; const g2 = cv.getContext('2d');
+    const bits = [[0,0,0,0,0,0,0,0],[0,1,1,0,1,0,0,0],[0,0,1,1,0,1,1,0],[0,1,0,0,1,1,0,0],[0,1,1,0,0,0,1,0],[0,0,1,1,1,0,1,0],[0,1,0,1,0,1,1,0],[0,0,0,0,0,0,0,0]];
+    g2.fillStyle = '#fff'; g2.fillRect(0, 0, 160, 160);
+    bits.forEach((row, r) => row.forEach((b, c) => { g2.fillStyle = b ? '#fff' : '#000'; g2.fillRect(16 + c * 16, 16 + r * 16, 16, 16); }));
+    const tex = new THREE.CanvasTexture(cv); tex.magFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
+    const white = mat(0xf4f4f4, { roughness: 0.6 });
+    const base = box(0.09, 0.07, 0.008, white); base.position.z = -0.086; cubeGroup.add(base);
+    const panel = box(0.1, 0.01, 0.12, white); panel.position.set(0, 0.008, -0.024); panel.rotation.x = -0.12; cubeGroup.add(panel);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.094, 0.094), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
+    face.rotation.x = Math.PI / 2 - 0.12; face.position.set(0, 0.0025, -0.018); cubeGroup.add(face);
+    CAM_DIR.t_cube = () => { const d = V(0, 0, 1).transformDirection(face.matrixWorld); d.z += 0.45; return d.normalize(); };
+    const back = box(0.06, 0.05, 0.01, white); back.position.set(0, 0.035, -0.078); cubeGroup.add(back);
+    cubeGroup.rotation.z = Math.atan2(0.32, 0.38);
+  }
+  tag(cubeGroup, 't_cube'); label3d('AprilTag (fixed)', 't_cube', cubeGroup, V(0, 0, 0.1));
+  const hv = hullJson.v, hf = hullJson.f, hgeo = new THREE.BufferGeometry();
+  hgeo.setAttribute('position', new THREE.Float32BufferAttribute(hv, 3)); hgeo.setIndex(hf); hgeo.computeVertexNormals();
+  hullMesh = new THREE.Mesh(hgeo, new THREE.MeshBasicMaterial({ color: 0x30b0c7, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }));
+  hullMesh.visible = false; headGroup.add(hullMesh); tag(hullMesh, 't_hull', { shadow: false });
+  const nF = hf.length / 3, cx = [0, 0, 0];
+  for (let i = 0; i < hv.length; i += 3) { cx[0] += hv[i]; cx[1] += hv[i + 1]; cx[2] += hv[i + 2]; }
+  cx.forEach((_, k) => cx[k] /= hv.length / 3);
+  hullPlanes = { n: nF, nx: new Float64Array(nF), ny: new Float64Array(nF), nz: new Float64Array(nF), b: new Float64Array(nF) };
+  for (let i = 0; i < nF; i++) {
+    const a = hf[3 * i] * 3, b = hf[3 * i + 1] * 3, c = hf[3 * i + 2] * 3;
+    const ux = hv[b] - hv[a], uy = hv[b + 1] - hv[a + 1], uz = hv[b + 2] - hv[a + 2], vx = hv[c] - hv[a], vy = hv[c + 1] - hv[a + 1], vz = hv[c + 2] - hv[a + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
+    if (nx * (hv[a] - cx[0]) + ny * (hv[a + 1] - cx[1]) + nz * (hv[a + 2] - cx[2]) < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    hullPlanes.nx[i] = nx; hullPlanes.ny[i] = ny; hullPlanes.nz[i] = nz; hullPlanes.b[i] = -(nx * hv[a] + ny * hv[a + 1] + nz * hv[a + 2]);
+  }
+  HAIRS = hairsJson; const H = HAIRS.id.length;
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(H * 11 * 6), 3)); sg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(H * 11 * 6), 3));
+  simHair = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ vertexColors: true })); simGroup.add(simHair);
+  HAIRS.idx = Object.fromEntries(HAIRS.id.map((id, i) => [id, i]));
+  HAIRS.cut = new Uint8Array(H);
+  drawHair();
+}
+const REG_COL = [0xff9f0a, 0x30b0c7, 0x34c759, 0x5e5ce6, 0xff375f].map(c => new THREE.Color(c));
+const cBrown = [new THREE.Color(0x3b2a20), new THREE.Color(0x7a5639)], cCut = new THREE.Color(0x14a38f);
+let hairColorMode = 'brown';
+function drawHair() {
+  const P = simHair.geometry.attributes.position.array, C = simHair.geometry.attributes.color.array, nd = HAIRS.nodes;
+  for (let h = 0; h < HAIRS.id.length; h++) {
+    const keep = HAIRS.cut[h] ? HAIRS.keep5[h] : 12;
+    for (let s = 0; s < 11; s++) {
+      const a = Math.min(s, keep - 1), b = Math.min(s + 1, keep - 1), o = (h * 11 + s) * 6;
+      for (let k = 0; k < 3; k++) { P[o + k] = nd[(h * 12 + a) * 3 + k]; P[o + 3 + k] = nd[(h * 12 + b) * 3 + k]; }
+      const c = HAIRS.cut[h] ? cCut : hairColorMode === 'region' ? REG_COL[HAIRS.region[h]] : (s < 4 ? cBrown[0] : cBrown[1]);
+      C.set([c.r, c.g, c.b, c.r, c.g, c.b], o);
+    }
+  }
+  simHair.geometry.attributes.position.needsUpdate = true; simHair.geometry.attributes.color.needsUpdate = true;
+}
+
+// =====================================================================================
+// =====================================================================================
+const state = { sys: 't', sel: 't_root', view: '3d', lab: null };
+const camTween = { t: 1 };
+function camTo(p, t) { Object.assign(camTween, { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: p, t1: t }); }
+const CAM_HOME = { t: [V(3.6, -2.3, 2.6), V(-0.7, 0.35, 0.95)], s: [V(1.75, -1.25, SIM_Z + 0.95), V(0.45, 0, SIM_Z + 0.2)] };
+camera.position.copy(CAM_HOME.t[0]); controls.target.copy(CAM_HOME.t[1]);
+
+function setSys(s, keepSel) {
+  state.sys = s; document.body.className = 'sys-' + s;
+  document.querySelectorAll('#sysSeg button').forEach(b => b.classList.toggle('on', b.dataset.sys === s));
+  teleGroup.visible = s === 't'; simGroup.visible = s === 's';
+  camera.position.copy(CAM_HOME[s][0]); controls.target.copy(CAM_HOME[s][1]); camTween.t = 1;
+  if (!keepSel) select(s + '_root');
+}
+
+const SHOW = { labels: true, flow: true, hull: false, hair: true, regions: false, paths: true };
+const TOGGLES = { t: [['labels', 'Labels'], ['flow', 'Data flow'], ['hull', 'Safety boundary']], s: [['labels', 'Labels'], ['hair', 'Hair'], ['regions', 'Colour by region'], ['paths', 'Toolpaths']] };
+function renderToggles(v = state.view) {
+  const el = $('#toggles'); el.style.display = v === '3d' ? 'flex' : 'none';
+  el.innerHTML = TOGGLES[state.sys].map(([k, t]) => `<button class="tg${SHOW[k] ? ' on' : ''}" data-k="${k}">${t}</button>`).join('');
+}
+function applyToggles() {
+  labelRenderer.domElement.style.visibility = SHOW.labels ? '' : 'hidden';
+  flowMeshes.forEach(m => m.visible = SHOW.flow); packets.forEach(p => p.m.visible = SHOW.flow);
+  if (hullMesh) hullMesh.visible = SHOW.hull || isGovLab(state.lab) || ['t_hull', 't_gov', 't_hw'].includes(state.sel);
+  if (simHair) simHair.visible = SHOW.hair;
+  if (HAIRS) { hairColorMode = SHOW.regions || state.sel === 's_head' ? 'region' : 'brown'; drawHair(); }
+  toolpathGroup.visible = state.lab === 'replay' && SHOW.paths;
+}
+$('#toggles').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; SHOW[b.dataset.k] = !SHOW[b.dataset.k]; renderToggles(); applyToggles(); };
+$('#sysSeg').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.sys !== state.sys) setSys(b.dataset.sys); };
+function setView() {
+  state.view = '3d'; renderToggles('3d');
+  labelRenderer.domElement.style.display = '';
+  $('#labCtl').style.display = state.lab ? 'block' : 'none';
+  $('#legend3d').style.display = isGovLab(state.lab) ? 'block' : 'none';
+}
+const openTree = new Set(['t_root', 's_root']);
+function select(id) {
+  id = canon(id);
+  if (!NODE[id]) return;
+  if (sysOf(id) !== state.sys) setSys(sysOf(id), true);
+  state.sel = id;
+  for (let p = NODE[id]; p; p = NODE[p.parent]) openTree.add(p.id);
+  const { view, owner } = resolveView(id);
+  const lab = view.type === 'lab3d' ? view.lab : (NODE[id].lab3d || null);
+  if (lab !== state.lab) startLab(lab);
+  if (HAIRS && sysOf(id) === 's' && state.lab !== 'replay') { HAIRS.cut.fill(0); simLED.material.emissive.setHex(0); }
+  applyToggles();
+  setView();
+  renderDiag(view, owner, id);
+  applyFade(); focus3d(id);
+  renderNav(); renderPanel(); updateLabels(); $('#left').scrollTop = 0;
+}
+function related(meshNode, id) {
+  if (!id || id.endsWith('_root')) return true;
+  for (const s of [id, ...(NODE[id].scene || [])]) if (isDesc(meshNode, s)) return true;
+  return false;
+}
+function applyFade() {
+  const list = pickables[state.sys];
+  const any = !state.sel.endsWith('_root') && list.some(m => related(m.userData.node, state.sel));
+  for (const m of list) {
+    const on = !!state.lab || !any || related(m.userData.node, state.sel);
+    m.material.transparent = on ? m.userData.baseTransparent : true;
+    m.material.opacity = on ? m.userData.baseOpacity : Math.min(0.12, m.userData.baseOpacity);
+    m.material.depthWrite = on ? !m.userData.baseTransparent : false;
+  }
+}
+const CAM_DIR = {};
+function focus3d(id) {
+  if (state.lab) return;
+  if (id.endsWith('_root')) { camTo(CAM_HOME[state.sys][0].clone(), CAM_HOME[state.sys][1].clone()); return; }
+  scene.updateMatrixWorld(true);
+  const ms = pickables[state.sys].filter(m => m.visible && related(m.userData.node, id));
+  const b = new THREE.Box3(); ms.forEach(m => b.expandByObject(m));
+  if (b.isEmpty()) return;
+  const c = b.getCenter(V()), r = Math.max(b.getSize(V()).length() / 2, 0.1);
+  const dist = Math.max(r / Math.sin(camera.fov * D2R / 2) * 1.1, 0.7);
+  const dir = CAM_DIR[id] ? CAM_DIR[id]() : camera.position.clone().sub(controls.target).normalize(); if (dir.z < 0.15) { dir.z = 0.35; dir.normalize(); }
+  camTo(c.clone().addScaledVector(dir, dist), c);
+}
+function declutterLabels() {
+  const vis = labels3d.filter(l => l.o.visible && l.div.style.display !== 'none');
+  vis.sort((a, b) => b.div.classList.contains('sel') - a.div.classList.contains('sel'));
+  const C = center.getBoundingClientRect(), T = $('#toggles').getBoundingClientRect(), I = $('#insetCap')?.offsetParent ? $('#insetCap').getBoundingClientRect() : null;
+  const placed = [T]; if (I) placed.push(I);
+  for (const l of vis) {
+    const r = l.div.getBoundingClientRect();
+    const hit = r.left < C.left || r.right > C.right || r.top < C.top || r.bottom > C.bottom || placed.some(q => Math.min(r.right, q.right) - Math.max(r.left, q.left) > 0 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 0);
+    l.div.style.visibility = hit ? 'hidden' : '';
+    if (!hit) placed.push(r);
+  }
+}
+function updateLabels() { for (const l of labels3d) { l.o.visible = sysOf(l.node) === state.sys; l.div.classList.toggle('sel', !state.sel.endsWith('_root') && related(l.node, state.sel)); } }
+
+function renderNav() {
+  const root = NODE[state.sys + '_root'], path = [];
+  for (let p = NODE[state.sel]; p; p = NODE[p.parent]) path.unshift(p.id);
+  const btn = (n, on, inPath) => `<button class="nb${on ? ' on' : inPath ? ' path' : ''}" data-go="${n.id}">${esc(n.name)}</button>`;
+  let h = `<div class="navrow">${btn({ id: root.id, name: 'Overview' }, state.sel === root.id, false)}${kids(root.id).map(k => btn(k, state.sel === k.id, path.includes(k.id))).join('')}</div>`;
+  for (let d = 1; d < path.length; d++) {
+    const ks = kids(path[d]); if (!ks.length) continue;
+    h += `<div class="navrow sub">${ks.map(k => btn(k, state.sel === k.id, path.includes(k.id))).join('')}</div>`;
+  }
+  $('#nav').innerHTML = h;
+}
+function crumbsHTML(id) { const c = []; for (let p = NODE[id]; p; p = NODE[p.parent]) c.unshift(p); return c.map(p => `<a data-go="${p.id}">${esc(p.name)}</a>`).join(' › '); }
+
+function renderPanel() {
+  const n = NODE[state.sel];
+  $('#head').innerHTML = `<h2>${esc(n.name)}<span class="en">${esc(n.en)}</span></h2>${n.sum ? `<div class="sum">${md(n.sum)}</div>` : ''}`;
+  let h = '';
+  if (n.photos) h += `<h3>Photos</h3>${n.photos.map(([f, c]) => `<figure style="margin:0 0 10px"><img src="assets/photos/${f}" style="width:100%;max-height:230px;object-fit:contain;background:#f7f8fa;border-radius:8px;border:1px solid #e5e5ea" loading="lazy"><figcaption style="font-size:12px;color:#6e6e73;margin-top:3px">${esc(c)}</figcaption></figure>`).join('')}`;
+  if (n.what) h += `<h3>How it works</h3>${n.what.map(p => `<p>${md(p)}</p>`).join('')}`;
+  if (n.params) h += `<h3>Parameters</h3><table class="kv">${n.params.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${md(v)}</td></tr>`).join('')}</table>`;
+  if (n.why) h += `<h3>Why this design</h3><div class="why">${md(n.why)}</div>`;
+  if (n.files) h += `<h3>Code</h3><div class="code">${esc(n.files)}</div>`;
+  $('#panelBody').innerHTML = h;
+}
+$('#left').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) select(g.dataset.go); });
+addEventListener('keydown', e => {
+  if (isGovLab(state.lab) && TL.manual && state.view === '3d' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) {
+    const k = e.key, P = TL.pad; let used = true;
+    if (k === 'ArrowLeft') P.az = Math.max(-150, P.az - 4); else if (k === 'ArrowRight') P.az = Math.min(-30, P.az + 4);
+    else if (k === 'ArrowUp') P.el = Math.min(60, P.el + 3); else if (k === 'ArrowDown') P.el = Math.max(0, P.el - 3);
+    else if (k === 'w' || k === 'W') P.clr = Math.max(-12, P.clr - 2); else if (k === 's' || k === 'S') P.clr = Math.min(30, P.clr + 2);
+    else used = false;
+    if (used) { e.preventDefault(); const d = $('#pad .dot'); if (d) { d.style.left = ((P.az + 150) / 120 * 100) + '%'; d.style.top = ((60 - P.el) / 60 * 100) + '%'; } if ($('#gp')) $('#gp').value = P.clr; return; }
+  } if (e.key === 'Escape' && NODE[state.sel].parent) select(NODE[state.sel].parent); });
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let downXY = null;
+renderer.domElement.addEventListener('pointerdown', e => { downXY = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downXY || Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) > 5) return;
+  const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(pickables[state.sys].filter(m => m.visible && m.material.opacity > 0.13 && m !== hullMesh), false)[0];
+  if (hit) select(hit.object.userData.node);
+});
+
+// =====================================================================================
+// =====================================================================================
+let stopDemo = null;
+function renderDiag(view, owner, hl) {
+  if (stopDemo) { stopDemo(); stopDemo = null; }
+  const o = NODE[owner], D = $('#diag');
+  if (owner !== hl || view.type === 'lab3d' || view.type === 'scene3d' || view.type === 'grid') { D.innerHTML = ''; return; }
+  let h = view.type === 'demo' ? '' : `<div class="dg-h">${esc(view.title || o.name)}</div>`;
+  const stepHTML = (s, i) => `<div class="step${s.go ? ' go' : ''}${s.go && s.go === hl ? ' hl' : ''}" ${s.go ? `data-go="${s.go}"` : ''}>${i ? `<span class="num">${i}</span>` : ''}<b>${esc(s.t)}</b><p>${md(s.d)}</p></div>`;
+  if (view.type === 'flow') {
+    let i = 0; const arrow = view.dir === 'h' ? '→' : '↓';
+    const parts = view.steps.map((s, k) => { if (s.g) return `<div class="fgroup">${esc(s.g)}</div>`; const nx = view.steps[k + 1]; return stepHTML(s, ++i) + (nx && !nx.g ? `<div class="arr">${arrow}</div>` : ''); });
+    h += `<div class="flow ${view.dir || 'v'}">${parts.join('')}</div>`;
+    if (view.after) h += `<div class="flow v" style="margin-top:18px;max-width:600px;gap:8px">${view.after.map(s => s.g ? `<div class="fgroup">${esc(s.g)}</div>` : stepHTML(s, 0)).join('')}</div>`;
+  } else if (view.type === 'grid') {
+    h += `<div class="cards">${kids(owner).map(k => `<div class="card${k.id === hl ? ' hl' : ''}" data-go="${k.id}"><b>${esc(k.name)}</b><span class="en">${esc(k.en)}</span><p>${md(k.sum || '')}</p>${kids(k.id).length ? `<div class="k">${kids(k.id).length} sub-parts</div>` : ''}</div>`).join('')}</div>`;
+  } else if (view.type === 'table') {
+    h += `<table class="dt"><tr>${view.head.map(x => `<th>${esc(x)}</th>`).join('')}</tr>${view.rows.map(r => `<tr>${r.map(x => `<td>${md(x)}</td>`).join('')}</tr>`).join('')}</table>`;
+    if (kids(owner).length) h += `<div class="fgroup" style="margin-top:22px">Parts</div><div class="cards">${kids(owner).map(k => `<div class="card${k.id === hl ? ' hl' : ''}" data-go="${k.id}"><b>${esc(k.name)}</b><p>${md(k.sum || '')}</p></div>`).join('')}</div>`;
+  } else if (view.type === 'state') {
+    h += stateSVG(view);
+  } else if (view.type === 'seq') {
+    h += seqSVG();
+  }
+  if (view.type === 'demo' || view.demo) h = `<div id="demoHost"></div>` + h.replace(/^<div class="dg-h">[^<]*<\/div>/, '');
+  D.innerHTML = h; D.scrollTop = 0;
+  const host = $('#demoHost'); if (host) stopDemo = DEMOS[view.demo](host);
+}
+
+function stateSVG(v) {
+  const W = 720, H = Math.max(...v.states.map(s => s.y)) + 60, bw = 160, bh = 54;
+  const pos = Object.fromEntries(v.states.map(s => [s.id, s]));
+  const pairs = new Set(v.edges.map(([a, b]) => a + '>' + b));
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:820px;background:#fff;border:1px solid #dcdce1;border-radius:10px"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8e8e93"/></marker></defs>`;
+  for (const [a, b, label] of v.edges) {
+    const A = pos[a], B = pos[b], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+    const off = pairs.has(b + '>' + a) ? 12 : 0, nx = -uy * off, ny = ux * off;
+    const t0 = Math.min(Math.abs(ux) > 1e-6 ? (bw / 2) / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-6 ? (bh / 2) / Math.abs(uy) : 1e9) + 4;
+    const x1 = A.x + ux * t0 + nx, y1 = A.y + uy * t0 + ny, x2 = B.x - ux * t0 + nx, y2 = B.y - uy * t0 + ny;
+    svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#8e8e93" stroke-width="1.5" marker-end="url(#ah)"/>`;
+    svg += `<text x="${(x1 + x2) / 2 + nx * 1.2}" y="${(y1 + y2) / 2 + ny * 1.2 - 4}" font-size="11.5" fill="#3a3a3c" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="4">${esc(label)}</text>`;
+  }
+  for (const s of v.states) svg += `<g><rect x="${s.x - bw / 2}" y="${s.y - bh / 2}" width="${bw}" height="${bh}" rx="10" fill="#f7f8fa" stroke="#aeaeb2"/><text x="${s.x}" y="${s.y - 4}" text-anchor="middle" font-size="14" font-weight="600" fill="#1d1d1f">${esc(s.label)}</text><text x="${s.x}" y="${s.y + 15}" text-anchor="middle" font-size="11" fill="#6e6e73">${esc(s.sub)}</text></g>`;
+  return svg + '</svg>';
+}
+const SEQ = { lanes: ['Phone browser', 'Client backend', 'Cloud relay', 'Server', 'Robot site'], steps: [
+  [0, 0, 'grab frame → WASM detection → invert pose', 'detectTag_start_time · detectTag_end_time'],
+  [0, 1, 'apriltag_detections (DataChannel)', 'client_send_time · client_seq'],
+  [1, 1, 'timestamp and cache; add protocol / master_seq', 'master_receive_time · master_send_time'],
+  [1, 2, 'data envelope (WSS) or UDP datagram', ''],
+  [2, 2, 'forward by session', 'cloud_receive_time · cloud_send_time'],
+  [2, 3, 'forward to slave', ''],
+  [3, 3, 'receive → filter → apriltag_pose event', 'control_socket_receive_time · control_receive_time'],
+  [3, 3, 'control cycle: map → rebase → delta → pipeline → target → governor', ''],
+  [3, 4, 'servoL(target)', 'servo_send_time'],
+  [4, 3, 'get_tcp_pose → write a teleop_pose record', 'robot_state_time']] };
+function seqSVG() {
+  const W = 900, lw = W / SEQ.lanes.length, rowH = 46, top = 50, H = top + SEQ.steps.length * rowH + 20;
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:980px;background:#fff;border:1px solid #dcdce1;border-radius:10px"><defs><marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#0a84ff"/></marker></defs>`;
+  SEQ.lanes.forEach((l, i) => { const x = lw * i + lw / 2; s += `<rect x="${x - 62}" y="10" width="124" height="28" rx="7" fill="#eef4ff" stroke="#9cc7ff"/><text x="${x}" y="29" text-anchor="middle" font-size="13" font-weight="600">${l}</text><line x1="${x}" y1="38" x2="${x}" y2="${H - 10}" stroke="#d1d1d6" stroke-dasharray="4 4"/>`; });
+  SEQ.steps.forEach(([a, b, t, ts], k) => {
+    const y = top + k * rowH + 18, xa = lw * a + lw / 2, xb = lw * b + lw / 2;
+    if (a === b) s += `<rect x="${xa - 6}" y="${y - 12}" width="12" height="24" fill="#0a84ff" opacity=".25" rx="3"/><text x="${a === 3 ? xa - 12 : xa + 12}" y="${y - 2}" font-size="12" fill="#1d1d1f" ${a === 3 ? 'text-anchor="end"' : ''}>${esc(t)}</text>`;
+    else s += `<line x1="${xa}" y1="${y}" x2="${xb + (xb > xa ? -4 : 4)}" y2="${y}" stroke="#0a84ff" stroke-width="1.6" marker-end="url(#sa)"/><text x="${(xa + xb) / 2}" y="${y - 6}" font-size="12" text-anchor="middle" fill="#1d1d1f">${esc(t)}</text>`;
+    if (ts) s += `<text x="${a === b ? (a === 3 ? xa - 12 : xa + 12) : (xa + xb) / 2}" y="${y + 14}" font-size="10.5" ${a === b ? (a === 3 ? 'text-anchor="end"' : '') : 'text-anchor="middle"'} fill="#b86e00" font-family="Menlo,monospace">${esc(ts)}</text>`;
+  });
+  return s + '</svg><div class="dg-sub" style="margin-top:10px">Orange: the timestamp fields written at each hop. Local modes have no Cloud column; clock offsets between machines are estimated separately and corrected during analysis.</div>';
+}
+
+// =====================================================================================
+// =====================================================================================
+function makeCanvas(host, h) { const c = document.createElement('canvas'); host.appendChild(c); const dpr = Math.min(devicePixelRatio, 2); const W = Math.max(400, host.clientWidth); c.width = W * dpr; c.height = h * dpr; c.style.height = h + 'px'; const g = c.getContext('2d'); g.scale(dpr, dpr); return { c, g, W, H: h }; }
+function demoBox(host, title, ctlHTML, note) { host.innerHTML = `<div class="demo"><h4>${title}</h4><div class="ctls">${ctlHTML}</div><div class="cv"></div>${note ? `<div class="note">${md(note)}</div>` : ''}</div>`; return host.querySelector('.cv'); }
+const DEMOS = {};
+
+DEMOS.pipeline = host => {
+  const cv = demoBox(host, 'A hand motion through the three stages',
+    `<div class="ctl">Clamp <select id="pm"><option value="off">Off</option><option value="legacy">legacy: 1 mm / sample</option><option value="velocity" selected>velocity: limit to 0.05 m/s</option></select></div>
+     <div class="ctl">Low-pass α <input type="range" id="pa" min="0.05" max="1" step="0.05" value="0.4"><span class="v" id="pav"></span></div>
+     <div class="ctl">Dead band δ <input type="range" id="pd" min="0" max="3" step="0.1" value="0.5"><span class="v" id="pdv"></span></div>
+     <div class="legend"><span><i style="background:#c7c7cc"></i>raw increment</span><span><i style="background:#ff9f0a"></i>after clamp</span><span><i style="background:#0a84ff"></i>after low-pass</span><span><i style="background:#34c759"></i>after dead band (sent to the robot)</span></div>`,
+    'Raw signal = slow hand motion + tremor + detection noise; at 3 s the detection jumps once (+25 mm for 4 frames), and the frame interval jitters. The lower plot zooms into 1.6–2.2 s to show the low-pass and dead-band details.');
+  const A = makeCanvas(cv, 145), B = makeCanvas(cv, 95);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const ts = [], raw = []; let t = 0;
+  while (t < 6) { ts.push(t); raw.push(30 * Math.sin(0.9 * t) + 0.8 * Math.sin(2 * Math.PI * 8 * t) + (rnd() - 0.5) * 1.6 + (t > 3 && t < 3.12 ? 25 : 0)); t += 1 / 30 + (rnd() - 0.5) * 0.012; }
+  function run() {
+    const mode = $('#pm').value, a = +$('#pa').value, d = +$('#pd').value; $('#pav').textContent = a.toFixed(2); $('#pdv').textContent = d.toFixed(1) + ' mm';
+    const cl = [], lp = [], db = []; let pc = raw[0], pl = raw[0], pdb = raw[0];
+    for (let i = 0; i < raw.length; i++) {
+      let x = raw[i];
+      if (mode !== 'off' && i > 0) { const s = mode === 'legacy' ? 1 : 50 * (ts[i] - ts[i - 1]); x = pc + Math.max(-s, Math.min(s, x - pc)); }
+      pc = x; cl.push(x); pl = i ? (1 - a) * pl + a * x : x; lp.push(pl); if (Math.abs(pl - pdb) > d) pdb = pl; db.push(pdb);
+    }
+    const plot = (P, t0, t1, ymin, ymax) => {
+      const { g, W, H } = P; g.clearRect(0, 0, W, H);
+      const X = tt => 40 + (tt - t0) / (t1 - t0) * (W - 50), Y = v => H - 18 - (v - ymin) / (ymax - ymin) * (H - 30);
+      g.strokeStyle = '#eee'; g.fillStyle = '#8e8e93'; g.font = '11px -apple-system, "Helvetica Neue", Arial, sans-serif'; g.lineWidth = 1;
+      const stepT = t1 - t0 > 2 ? 1 : 0.1;
+      for (let k = Math.ceil(t0 / stepT) * stepT; k <= t1 + 1e-9; k += stepT) { g.beginPath(); g.moveTo(X(k), 8); g.lineTo(X(k), H - 18); g.stroke(); g.fillText(k.toFixed(stepT < 1 ? 1 : 0) + ' s', X(k) - 8, H - 4); }
+      for (const [arr, c, w] of [[raw, '#c7c7cc', 1.2], [cl, '#ff9f0a', 1.6], [lp, '#0a84ff', 1.6], [db, '#34c759', 2.2]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); let on = false; ts.forEach((tt, i) => { if (tt < t0 || tt > t1) return; on ? g.lineTo(X(tt), Y(arr[i])) : g.moveTo(X(tt), Y(arr[i])); on = true; }); g.stroke(); }
+      g.fillStyle = '#8e8e93'; g.fillText(`${ymax.toFixed(0)} mm`, 2, 14); g.fillText(`${ymin.toFixed(0)}`, 2, H - 20);
+    };
+    plot(A, 0, 6, -40, 60);
+    const zi = ts.map((tt, i) => tt >= 1.6 && tt <= 2.2 ? raw[i] : null).filter(v => v !== null);
+    plot(B, 1.6, 2.2, Math.min(...zi) - 2, Math.max(...zi) + 2);
+  }
+  cv.parentElement.querySelectorAll('select,input').forEach(el => el.oninput = run); run();
+  return () => {};
+};
+
+DEMOS.rebase = host => {
+  const cv = demoBox(host, 'Different occlusion times, different results',
+    `<div class="ctl">Occlusion <input type="range" id="rg" min="1" max="45" step="1" value="20"><span class="v" id="rgv"></span><label><input type="checkbox" id="rr" checked> rebase</label><label><input type="checkbox" id="rc" checked> Clamp 0.05 m/s</label></div>
+     <div class="legend"><span><i style="background:#c7c7cc"></i>hand (tag)</span><span><i style="background:#34c759"></i>robot command</span><span><i style="background:#ffd60a;height:10px;opacity:.5"></i>Occlusion</span></div><div class="chk" id="rinfo"></div>`,
+    'Re-align only triggers when the sequence jumps by 6 or more (at least 5 frames lost); smaller gaps are treated as ordinary dropped frames and the old reference is kept.');
+  const P = makeCanvas(cv, 150);
+  function run() {
+    const gap = +$('#rg').value, reb = $('#rr').checked, clamp = $('#rc').checked; $('#rgv').textContent = gap + ' frames';
+    const dt = 1 / 30, n = 180, s0 = 50, hand = [], cmd = [];
+    let ref = 0, anchor = 0, c = 0, trig = false, first = null;
+    for (let i = 0; i < n; i++) {
+      const h = 40 * Math.sin(1.1 * i * dt) + 6 * i * dt; hand.push(h);
+      const seen = !(i >= s0 && i < s0 + gap);
+      if (seen) {
+        if (i === s0 + gap) { trig = gap + 1 >= 6; if (trig && reb) { ref = h; anchor = c; cmd.push(c); first = 0; continue; } }
+        const target = anchor + (h - ref), step = target - c, lim = clamp ? 50 * dt : Infinity;
+        if (i === s0 + gap) first = Math.abs(step);
+        c += Math.max(-lim, Math.min(lim, step));
+      }
+      cmd.push(c);
+    }
+    const { g, W, H } = P; g.clearRect(0, 0, W, H);
+    const X = i => 30 + i / n * (W - 40), Y = v => H - 16 - (v + 50) / 160 * (H - 26);
+    g.fillStyle = 'rgba(255,214,10,.28)'; g.fillRect(X(s0), 6, X(s0 + gap) - X(s0), H - 22);
+    for (const [arr, col, w] of [[hand, '#c7c7cc', 2], [cmd, '#34c759', 2.4]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); arr.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))); g.stroke(); }
+    $('#rinfo').innerHTML = `<span>Frames lost</span><b>${gap} frames → sequence jump ${gap + 1}</b><span>Re-align triggered</span><b class="${trig && reb ? 'ok' : ''}">${trig ? (reb ? 'Yes: the reference becomes the current pose, the anchor the last command; no motion this frame' : 'Condition met, but re-align is off') : 'No (jump < 6)'}</b><span>Target jump on recovery</span><b class="${(first ?? 0) > 5 ? 'no' : 'ok'}">${(first ?? 0).toFixed(1)} mm${clamp && (first ?? 0) > 2 ? ' (the clamp spreads it over several frames)' : ''}</b>`;
+  }
+  cv.parentElement.querySelectorAll('input').forEach(el => el.oninput = run); run();
+  return () => {};
+};
+
+DEMOS.predicate = host => {
+  const cv = demoBox(host, 'Push the clipper along x: which roots get cut',
+    `<div class="ctl">Hair direction (relative to against-the-push) <input type="range" id="pf" min="0" max="180" step="5" value="20"><span class="v" id="pfv"></span></div>
+     <div class="ctl">Blade height above scalp z <input type="range" id="ph" min="-3" max="9" step="0.5" value="2"><span class="v" id="phv"></span></div>
+     <div class="ctl">Clipper position <input type="range" id="px" min="-40" max="40" step="1" value="10"><span class="v" id="pxv"></span><button class="btn" id="pp">Play</button></div>
+     <div class="legend"><span><i style="background:#14a38f;height:8px"></i>Cut</span><span><i style="background:#ff3b30;height:8px"></i>Swept but wrong direction</span><span><i style="background:#aeaeb2;height:8px"></i>Not swept yet / outside the blade</span></div><div class="chk" id="pinfo"></div>`,
+    'Top view of the blade frame: x to the right is the push direction, y runs along the blade. The purple box is the cutting zone (−3.5 to 8.5 mm along the push, 13 mm either side along the blade); roots it sweeps over that also meet the height and direction conditions are cut. The short line on each root shows its hair direction.');
+  const P = makeCanvas(cv, 190);
+  let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const roots = Array.from({ length: 140 }, () => ({ x: -38 + rnd() * 76, y: -26 + rnd() * 52, j: (rnd() - 0.5) * 50 }));
+  let playing = false, raf = 0;
+  function run() {
+    const fdeg = +$('#pf').value, h = +$('#ph').value, tx = +$('#px').value;
+    $('#pfv').textContent = fdeg + '°'; $('#phv').textContent = h.toFixed(1) + ' mm'; $('#pxv').textContent = tx + ' mm';
+    const { g, W, H } = P; g.clearRect(0, 0, W, H);
+    const S = Math.min((W - 40) / 90, (H - 20) / 60), X = x => W / 2 + x * S, Y = y => H / 2 - y * S;
+    g.fillStyle = 'rgba(175,82,222,.07)'; g.fillRect(X(-40), Y(13), X(tx + 8.5) - X(-40), 26 * S);
+    g.fillStyle = 'rgba(175,82,222,.35)'; g.strokeStyle = '#af52de'; g.fillRect(X(tx - 3.5), Y(13), 12 * S, 26 * S); g.strokeRect(X(tx - 3.5), Y(13), 12 * S, 26 * S);
+    const zOk = h >= -1 && h <= 5; let cut = 0, wrong = 0;
+    for (const r of roots) {
+      const ang = (180 + fdeg + r.j) * D2R, fx = Math.cos(ang), fy = Math.sin(ang);
+      const swept = Math.abs(r.y) <= 13 && r.x <= tx + 8.5, dirOk = -fx >= Math.cos(45 * D2R);
+      let c = '#aeaeb2'; if (swept && zOk && dirOk) { c = '#14a38f'; cut++; } else if (swept && zOk) { c = '#ff3b30'; wrong++; }
+      g.strokeStyle = c; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(r.x), Y(r.y)); g.lineTo(X(r.x + fx * 5), Y(r.y + fy * 5)); g.stroke();
+      g.fillStyle = c; g.beginPath(); g.arc(X(r.x), Y(r.y), 2.6, 0, 7); g.fill();
+    }
+    g.fillStyle = '#1d1d1f'; g.font = '12px -apple-system, "Helvetica Neue", Arial, sans-serif'; g.fillText('push x →', X(-42), Y(-30));
+    $('#pinfo').innerHTML = `<span>① within the blade width (no more than 13 mm from its centre line) and swept</span><b>see plot</b><span>② blade height between −1 and 5 mm</span><b class="${zOk ? 'ok' : 'no'}">${zOk ? 'Yes' : (h > 5 ? 'No: too high, the comb is not touching' : 'No: too deep')}</b><span>③ push direction within 45° of against-the-flow</span><b class="${fdeg <= 45 ? 'ok' : 'no'}">Mean angle ${fdeg}° (each hair varies by ±25°)</b><span>Cut / swept but wrong direction</span><b>${cut} / ${wrong}</b>`;
+  }
+  cv.parentElement.querySelectorAll('input').forEach(el => el.oninput = run);
+  $('#pp').onclick = () => { playing = !playing; $('#pp').textContent = playing ? 'Pause' : 'Play'; if (playing) { if (+$('#px').value >= 40) $('#px').value = -40; tick(); } };
+  function tick() { if (!playing) return; const x = +$('#px').value + 1; $('#px').value = x; run(); if (x >= 40) { playing = false; $('#pp').textContent = 'Play'; return; } raf = requestAnimationFrame(tick); }
+  run(); return () => { playing = false; cancelAnimationFrame(raf); };
+};
+
+DEMOS.raster = host => {
+  const cv = demoBox(host, 'Toolpaths for one region',
+    `<div class="ctl">Mean hair direction <input type="range" id="ra" min="-90" max="90" step="5" value="-60"><span class="v" id="rav"></span></div>
+     <div class="ctl">Flow curvature <input type="range" id="rb" min="0" max="90" step="5" value="35"><span class="v" id="rbv"></span></div>
+     <div class="ctl">Tilt factor <input type="range" id="rt" min="0.4" max="1" step="0.05" value="1"><span class="v" id="rtv"></span><button class="btn" id="rrest">Add a rest pass</button><button class="btn" id="rclr">Clear rest passes</button></div>
+     <div class="legend"><span><i style="background:#0a84ff"></i>Main passes (arrow = push direction, against the flow)</span><span><i style="background:#ff9f0a"></i>Rest passes</span><span><i style="background:#14a38f;height:8px"></i>Cut</span><span><i style="background:#ff3b30;height:8px"></i>Not cut yet</span></div><div class="chk" id="rinfo"></div>`,
+    'Toolpaths are parallel strips laid along the mean hair flow and pushed against it; the spacing is 70% of the 26 mm blade width times the tilt factor. The more the flow curves, the more roots end up more than 45° off the pass direction and need rest passes: cluster the remaining roots and add a pass through the largest cluster against the local flow.');
+  const P = makeCanvas(cv, 230);
+  let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pts = []; while (pts.length < 420) { const x = -90 + rnd() * 180, y = -65 + rnd() * 130; if ((x / 85) ** 2 + (y / 58) ** 2 + 0.25 * Math.sin(x / 20) < 1) pts.push({ x, y }); }
+  let rest = [];
+  const flowAt = p => (+$('#ra').value + +$('#rb').value * (p.x / 90)) * D2R;
+  function covered(p, passes) {
+    for (const ps of passes) {
+      const dx = p.x - ps.ox, dy = p.y - ps.oy, along = dx * ps.ux + dy * ps.uy, perp = Math.abs(-dx * ps.uy + dy * ps.ux);
+      if (perp <= 13 && along >= ps.s0 - 3.5 && along <= ps.s1 + 8.5) { const fa = flowAt(p); if (-(ps.ux * Math.cos(fa) + ps.uy * Math.sin(fa)) >= Math.cos(45 * D2R)) return true; }
+    }
+    return false;
+  }
+  function mainPasses() {
+    const a = +$('#ra').value * D2R, step = 26 * 0.7 * +$('#rt').value, ux = -Math.cos(a), uy = -Math.sin(a), vx = -uy, vy = ux, ps = [];
+    let vmin = 1e9, vmax = -1e9; for (const p of pts) { const v = p.x * vx + p.y * vy; vmin = Math.min(vmin, v); vmax = Math.max(vmax, v); }
+    for (let v = vmin + step / 2; v <= vmax + step / 2; v += step) { const sel = pts.filter(p => Math.abs(p.x * vx + p.y * vy - v) <= 13); if (!sel.length) continue; const al = sel.map(p => p.x * ux + p.y * uy); ps.push({ ox: vx * v, oy: vy * v, ux, uy, s0: Math.min(...al) - 6, s1: Math.max(...al) + 6 }); }
+    return ps;
+  }
+  function addRest() {
+    const main = mainPasses(), open = pts.filter(p => !covered(p, [...main, ...rest])); if (!open.length) return;
+    const seen = new Set(); let best = [];
+    for (let i = 0; i < open.length; i++) { if (seen.has(i)) continue; const c = [i]; seen.add(i); for (let k = 0; k < c.length; k++) for (let j = 0; j < open.length; j++) if (!seen.has(j) && Math.hypot(open[c[k]].x - open[j].x, open[c[k]].y - open[j].y) < 15) { seen.add(j); c.push(j); } if (c.length > best.length) best = c; }
+    const cl = best.map(i => open[i]), cx = cl.reduce((s, p) => s + p.x, 0) / cl.length, cy = cl.reduce((s, p) => s + p.y, 0) / cl.length, fa = flowAt({ x: cx, y: cy });
+    const ux = -Math.cos(fa), uy = -Math.sin(fa), al = cl.map(p => (p.x - cx) * ux + (p.y - cy) * uy);
+    rest.push({ ox: cx, oy: cy, ux, uy, s0: Math.min(...al) - 8, s1: Math.max(...al) + 8 });
+  }
+  function run() {
+    $('#rav').textContent = $('#ra').value + '°'; $('#rbv').textContent = $('#rb').value + '°'; $('#rtv').textContent = `${(+$('#rt').value).toFixed(2)} → ${(18.2 * +$('#rt').value).toFixed(1)} mm`;
+    const { g, W, H } = P; g.clearRect(0, 0, W, H); const S = Math.min((W - 20) / 200, (H - 20) / 140), X = x => W / 2 + x * S, Y = y => H / 2 - y * S;
+    const main = mainPasses(), all = [...main, ...rest]; let n = 0;
+    for (const [list, col] of [[main, 'rgba(10,132,255,.08)'], [rest, 'rgba(255,159,10,.14)']]) for (const ps of list) { g.save(); g.translate(X(ps.ox + ps.ux * ps.s0), Y(ps.oy + ps.uy * ps.s0)); g.rotate(-Math.atan2(ps.uy, ps.ux)); g.fillStyle = col; g.fillRect(0, -13 * S, (ps.s1 - ps.s0) * S, 26 * S); g.restore(); }
+    for (const p of pts) { const ok = covered(p, all); if (ok) n++; const fa = flowAt(p); g.strokeStyle = ok ? '#14a38f' : '#ff3b30'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(p.x), Y(p.y)); g.lineTo(X(p.x + 5 * Math.cos(fa)), Y(p.y + 5 * Math.sin(fa))); g.stroke(); g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(X(p.x), Y(p.y), 2, 0, 7); g.fill(); }
+    for (const [list, col] of [[main, '#0a84ff'], [rest, '#ff9f0a']]) for (const ps of list) {
+      const ax = ps.ox + ps.ux * ps.s0, ay = ps.oy + ps.uy * ps.s0, bx = ps.ox + ps.ux * ps.s1, by = ps.oy + ps.uy * ps.s1;
+      g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(X(ax), Y(ay)); g.lineTo(X(bx), Y(by)); g.stroke();
+      const ang = Math.atan2(-(by - ay), bx - ax); g.beginPath(); g.moveTo(X(bx), Y(by)); g.lineTo(X(bx) - 8 * Math.cos(ang - 0.4), Y(by) - 8 * Math.sin(ang - 0.4)); g.lineTo(X(bx) - 8 * Math.cos(ang + 0.4), Y(by) - 8 * Math.sin(ang + 0.4)); g.closePath(); g.fillStyle = col; g.fill();
+    }
+    $('#rinfo').innerHTML = `<span>Main / rest passes</span><b>${main.length} / ${rest.length}</b><span>Roots not cut yet</span><b class="${n === pts.length ? 'ok' : 'no'}">${pts.length - n}${n === pts.length ? ': all cut' : ': press “Add a rest pass”'}</b>`;
+  }
+  cv.parentElement.querySelectorAll('input').forEach(el => el.oninput = () => { rest = []; run(); });
+  $('#rrest').onclick = () => { addRest(); run(); }; $('#rclr').onclick = () => { rest = []; run(); };
+  run(); return () => {};
+};
+
+DEMOS.rail = host => {
+  const cv = demoBox(host, 'Base position and heading on the rail',
+    `<div class="ctl">θ <input type="range" id="rt2" min="120" max="240" step="1" value="165"><span class="v" id="rtv2"></span><button class="btn" data-a="180">Fixed behind (180°)</button><button class="btn" data-a="135">135°</button><button class="btn" data-a="225">225°</button></div><div class="chk" id="rinfo2"></div>`,
+    'The head faces +x (face to the right). The rail centre is under the head at (0.6, 0, 0), radius 0.6 m; stations every 15°, purple is 180°. The pale purple circle is the roughly 0.85 m reach of the UR5e: turning the base to the side lets it reach the side of the head.');
+  const P = makeCanvas(cv, 220);
+  function run() {
+    const th = +$('#rt2').value; $('#rtv2').textContent = th + '°';
+    const { g, W, H } = P; g.clearRect(0, 0, W, H); const S = Math.min(W / 1.9, H / 1.5), X = x => W / 2 + (x - 0.45) * S, Y = y => H / 2 - y * S;
+    g.strokeStyle = '#d1d1d6'; g.lineWidth = 1; g.beginPath(); g.arc(X(0.6), Y(0), 0.6 * S, 0, 7); g.stroke();
+    g.strokeStyle = '#8e8e93'; g.lineWidth = 5; g.beginPath(); g.arc(X(0.6), Y(0), 0.6 * S, -240 * D2R, -120 * D2R); g.stroke();
+    for (let a = 120; a <= 240; a += 15) { g.fillStyle = a === 180 ? '#af52de' : '#5d636b'; g.beginPath(); g.arc(X(0.6 + 0.6 * Math.cos(a * D2R)), Y(0.6 * Math.sin(a * D2R)), 4, 0, 7); g.fill(); }
+    g.fillStyle = '#e6d2bf'; g.beginPath(); g.ellipse(X(0.6), Y(0), 0.1 * S, 0.085 * S, 0, 0, 7); g.fill(); g.fillStyle = '#c4a98f'; g.beginPath(); g.moveTo(X(0.7), Y(0.015)); g.lineTo(X(0.73), Y(0)); g.lineTo(X(0.7), Y(-0.015)); g.fill();
+    const bx = 0.6 + 0.6 * Math.cos(th * D2R), by = 0.6 * Math.sin(th * D2R), yaw = (th - 180) * D2R;
+    g.fillStyle = 'rgba(175,82,222,.07)'; g.beginPath(); g.arc(X(bx), Y(by), 0.85 * S, 0, 7); g.fill();
+    g.fillStyle = '#af52de'; g.fillRect(X(bx) - 9, Y(by) - 9, 18, 18);
+    g.strokeStyle = '#ff3b30'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(bx), Y(by)); g.lineTo(X(bx + 0.18 * Math.cos(yaw)), Y(by + 0.18 * Math.sin(yaw))); g.stroke();
+    g.strokeStyle = '#34c759'; g.beginPath(); g.moveTo(X(bx), Y(by)); g.lineTo(X(bx - 0.18 * Math.sin(yaw)), Y(by + 0.18 * Math.cos(yaw))); g.stroke();
+    g.fillStyle = '#1d1d1f'; g.font = '12px -apple-system, "Helvetica Neue", Arial, sans-serif'; g.fillStyle = '#6e6e73'; g.fillText('Base x axis (red) always points to the rail centre', 10, H - 10);
+    $('#rinfo2').innerHTML = `<span>Base position</span><b>(${bx.toFixed(3)}, ${by.toFixed(3)}, 0) m</b><span>Base yaw</span><b>${(th - 180).toFixed(0)}°</b>`;
+  }
+  cv.parentElement.querySelectorAll('input').forEach(el => el.oninput = run);
+  cv.parentElement.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { $('#rt2').value = b.dataset.a; run(); });
+  run(); return () => {};
+};
+
+const holderViewer = MODELS => host => {
+
+  host.innerHTML = `<div class="demo"><h4>Drag to rotate · scroll to zoom</h4><div class="ctl">${MODELS.map((m, i) => `<button class="btn" data-m="${i}">${m[1]}</button>`).join('')}</div><div id="hvWrap" style="position:relative;height:300px;border:1px solid #f0f0f2;border-radius:8px;overflow:hidden;background:#fcfcfd"></div><div class="note" id="hvNote"></div></div>`;
+  const wrap = host.querySelector('#hvWrap');
+  const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(wrap.clientWidth, 420); wrap.appendChild(r.domElement);
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0xfcfcfd);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x9aa0aa, 1.6)); const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(1, -1.5, 2); sc.add(dl);
+  const cam = new THREE.PerspectiveCamera(35, wrap.clientWidth / 420, 0.001, 10); cam.up.set(0, 0, 1);
+  const oc = new OrbitControls(cam, r.domElement); oc.enableDamping = true;
+  const holder = new THREE.Group(); sc.add(holder);
+  const ax = new THREE.AxesHelper(0.03); sc.add(ax);
+  let raf = 0, alive = true;
+  function show(i) {
+    host.querySelectorAll('[data-m]').forEach(b => b.style.cssText = +b.dataset.m === i ? 'border-color:#0a84ff;color:#0a84ff' : '');
+    host.querySelector('#hvNote').textContent = MODELS[i][2] + ' (units mm; red / green / blue = x / y / z, origin is the model’s own origin)';
+    loader.loadAsync('assets/holder/' + MODELS[i][0]).then(g => {
+      if (!alive) return;
+      holder.clear(); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: MODELS[i][0].startsWith('SH') ? 0x3a3d44 : 0xf2c200, roughness: 0.6, metalness: 0.05 }));
+      m.scale.setScalar(0.001); holder.add(m);
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: 0x9aa0aa, transparent: true, opacity: 0.5 })); edges.scale.setScalar(0.001); holder.add(edges);
+      const b = new THREE.Box3().setFromObject(m), c = b.getCenter(V()), rr = b.getSize(V()).length() / 2;
+      oc.target.copy(c); cam.position.copy(c).add(V(1.4, -1.6, 1.1).normalize().multiplyScalar(rr * 3.2));
+    });
+  }
+  host.querySelectorAll('[data-m]').forEach(b => b.onclick = () => show(+b.dataset.m));
+  (function loop() { if (!alive) return; raf = requestAnimationFrame(loop); oc.update(); r.render(sc, cam); })();
+  show(0);
+  return () => { alive = false; cancelAnimationFrame(raf); oc.dispose(); r.dispose(); };
+};
+DEMOS.holderSim = holderViewer([
+  ['SH_V5.stl', 'SH_V5 holder body', 'The clipper is clamped between two plates; the Ø90 mm disc at the back connects to the quick changer.'],
+  ['SH_V5_lid.stl', 'SH_V5 lid', 'The ESP32 and relay board sit on the lid side; four bolts clamp it.']]);
+
+DEMOS.layers = host => {
+  host.innerHTML = `<div class="demo"><h4>Four coverage layers: each is a subset of the one before</h4>
+  <svg viewBox="0 0 760 320" style="width:100%;max-width:860px">
+    <rect x="10" y="10" width="740" height="300" rx="18" fill="#f2f2f4" stroke="#c7c7cc"/><text x="30" y="34" font-size="14" font-weight="700">Hair that needs cutting (longer than the target)</text>
+    <rect x="40" y="46" width="680" height="252" rx="16" fill="#eaf3ff" stroke="#9cc7ff"/><text x="60" y="70" font-size="14" font-weight="700">Geometric coverage</text><text x="60" y="92" font-size="12" fill="#48484a">the blade of the ideal toolpath passes over the root (direction ignored)</text>
+    <rect x="70" y="100" width="620" height="186" rx="14" fill="#e3f7e8" stroke="#8bd5a0"/><text x="90" y="124" font-size="14" font-weight="700">Task coverage</text><text x="90" y="146" font-size="12" fill="#48484a">plus “within 45° of against the flow”: the ideal toolpath really cuts it</text>
+    <rect x="100" y="154" width="560" height="120" rx="12" fill="#fff4e0" stroke="#ffc46b"/><text x="120" y="178" font-size="14" font-weight="700">Execution coverage</text><text x="120" y="200" font-size="12" fill="#48484a">recomputed with the poses the robot actually reaches, over all feasible pieces</text>
+    <rect x="130" y="208" width="500" height="54" rx="10" fill="#f6ecfb" stroke="#d7a6ee"/><text x="150" y="232" font-size="14" font-weight="700">Chain coverage</text><text x="150" y="254" font-size="12" fill="#48484a">only pieces linked into one continuous motion: what really gets executed</text>
+  </svg>
+  <div class="chk" style="margin-top:10px"><span>Direction loss</span><b>geometric minus task coverage: swept, but not against the flow</b><span>Realization loss</span><b>task minus execution coverage: the robot cannot get there (IK, hitting the head, joint jumps, clipper clearance, self-collision)</b><span>Connection loss</span><b>execution minus chain coverage: works on its own but cannot be linked to the pieces before and after (no feasible transit)</b></div>
+  <div class="note">All four layers use the same was-it-cut rule, only with a different set of clipper poses, so the difference between layers can be traced directly.</div></div>`;
+  return () => {};
+};
+
+// =====================================================================================
+// =====================================================================================
+const markers = {};
+{
+  const sp = (c, r, o = 0.85) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthTest: false })); m.renderOrder = 10; m.visible = false; teleGroup.add(m); return m; };
+  markers.des = sp(0xff3b30, 0.0075, 0.7); markers.exec = sp(0x34c759, 0.0055, 1);
+  markers.env = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0x34c759, transparent: true, opacity: 0.15, depthWrite: false })); markers.env.visible = false; teleGroup.add(markers.env);
+  markers.corr = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V()]), new THREE.LineBasicMaterial({ color: 0xffcc00, depthTest: false })); markers.corr.renderOrder = 10; markers.corr.visible = false; teleGroup.add(markers.corr);
+}
+const axesHelpers = [];
+for (const g of [robotBase, ...ur10.linkGroups]) { const a = new THREE.AxesHelper(0.09); a.visible = false; a.material.depthTest = false; a.renderOrder = 8; g.add(a); axesHelpers.push(a); }
+const TL = { delay: 100, clamp: 'velocity', gov: true, rebase: true, occl: 0, manual: false, pad: { az: -90, el: 25, clr: 12 }, hand: null };
+const isGovLab = l => l === 'governor' || l === 'try';
+function padTarget(pd) {
+  const az = pd.az * D2R, el = pd.el * D2R, dir = V(Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el));
+  return HEAD_C.clone().addScaledVector(dir, rayHull(HEAD_C, dir) + GOV.tipR + pd.clr);
+}
+function resetTL() { Object.assign(TL, { t: 0, sendAcc: 0, tickAcc: 0, seq: 0, queue: [], lastSeq: -1, ref: null, anchor: null, cmd: null, safe: null, hist: [], log: '', occl: 0 }); }
+
+function startLab(lab) {
+  state.lab = lab;
+  for (const k of ['des', 'exec', 'env']) markers[k].visible = isGovLab(lab);
+  markers.corr.visible = false;
+  axesHelpers.forEach(a => a.visible = lab === 'fk');
+  const C = $('#labCtl'); C.innerHTML = '';
+  if (isGovLab(lab)) {
+    resetTL(); TL.manual = lab === 'try'; TL.hand = null;
+    const simple = lab === 'try';
+    C.innerHTML = `<h4>${simple ? 'Teleoperate with a phone: dragging the pad below moves the phone' : 'Teleoperation + safety boundary (demo)'}</h4>
+      <div class="ctl"><label><input type="checkbox" id="gm" ${TL.manual ? 'checked' : ''}> Manual control</label><span class="ro" style="color:#6e6e73">${simple ? '' : '(unchecked: automatic demo)'}</span></div>
+      <div id="padWrap" style="display:${TL.manual ? 'block' : 'none'}">
+        <div id="pad"><span class="ax" style="left:6px;top:50%">← around to the left</span><span class="ax" style="right:6px;top:50%">around to the right →</span><span class="ax" style="left:44%;top:4px">↑ higher</span><span class="ax" style="left:44%;bottom:4px">↓ lower</span><div class="dot"></div></div>
+        <div class="ctl">Pull away <input type="range" id="gp" min="-12" max="30" step="1" value="${TL.pad.clr}"><span>Push to scalp</span></div>
+        <div class="ro" style="color:#6e6e73">Keyboard: arrow keys to move, W / S to push in / pull away</div>
+      </div>
+      <div class="ctl">Network delay <input type="range" id="gd" min="0" max="300" step="10" value="${TL.delay}"><span class="v" id="gdv"></span></div>
+      <div class="ctl"><label><input type="checkbox" id="gg" ${TL.gov ? 'checked' : ''}> Safety boundary</label>${simple ? '' : '<span>Clamp <select id="gc"><option value="off">Off</option><option value="legacy">legacy 1 mm/sample</option><option value="velocity">velocity 0.05 m/s</option></select></span>'}</div>
+      ${simple ? '' : `<div class="ctl">r_tip <input type="range" id="gr" min="20" max="120" step="1" value="${GOV.tipR}"><span class="v" id="grv"></span></div>
+      <div class="ctl">d_stop <input type="range" id="gs" min="0" max="15" step="1" value="${GOV.dStop}"><span class="v" id="gsv"></span></div>`}
+      <div class="ctl"><button class="btn" id="go">${simple ? 'Phone blocked for 1.5 s' : 'Block the tag for 1.5 s'}</button><label><input type="checkbox" id="gb" ${TL.rebase ? 'checked' : ''}> ${simple ? 'Re-align' : 'rebase'}</label><button class="btn" id="gz">Reset</button></div>
+      <canvas id="gch" width="680" height="160"></canvas><div class="ro" id="gro"></div>`;
+    if ($('#gc')) $('#gc').value = TL.clamp;
+    const upd = () => { TL.delay = +$('#gd').value; $('#gdv').textContent = TL.delay + ' ms'; if ($('#gr')) { GOV.tipR = +$('#gr').value; $('#grv').textContent = GOV.tipR + ' mm'; GOV.dStop = +$('#gs').value; $('#gsv').textContent = GOV.dStop + ' mm'; } };
+    ['gd', 'gr', 'gs'].forEach(i => { if ($('#' + i)) $('#' + i).oninput = upd; }); upd();
+    if ($('#gc')) $('#gc').onchange = e => TL.clamp = e.target.value;
+    $('#gg').onchange = e => TL.gov = e.target.checked; $('#gb').onchange = e => TL.rebase = e.target.checked;
+    $('#go').onclick = () => { TL.occl = TL.t + 1.5; }; $('#gz').onclick = () => { const m = TL.manual; resetTL(); TL.manual = m; TL.hand = null; };
+    $('#gm').onchange = e => { TL.manual = e.target.checked; TL.hand = null; $('#padWrap').style.display = TL.manual ? 'block' : 'none'; };
+    $('#gp').oninput = e => { TL.pad.clr = +e.target.value; };
+    const pad = $('#pad'), dot = pad.querySelector('.dot');
+    const placeDot = () => { dot.style.left = ((TL.pad.az + 150) / 120 * 100) + '%'; dot.style.top = ((60 - TL.pad.el) / 60 * 100) + '%'; };
+    const fromPtr = e => { const r = pad.getBoundingClientRect(); const fx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), fy = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)); TL.pad.az = -150 + fx * 120; TL.pad.el = 60 - fy * 60; placeDot(); };
+    pad.onpointerdown = e => { pad.setPointerCapture(e.pointerId); fromPtr(e); }; pad.onpointermove = e => { if (e.buttons) fromPtr(e); };
+    placeDot();
+    $('#legend3d').innerHTML = `<div><i style="background:#ff3b30"></i>${simple ? 'Where you want the clipper to go' : 'Operator intent (mapped next to the head)'}</div><div><i style="background:#34c759"></i>Where the clipper actually is${simple ? '' : ' (after the boundary) + envelope sphere r_tip'}</div><div><i style="background:#ffcc00;border-radius:0;height:3px"></i>${simple ? 'Part blocked by the safety boundary' : 'Boundary correction'}</div><div><i style="background:#30b0c7;opacity:.5"></i>${simple ? 'Safety boundary' : 'Head convex hull'}</div>`;
+    if (simple) camTo(toWorld(HEAD_C).add(V(0.25, -1.05, 0.55)), toWorld(HEAD_C).add(V(-0.25, 0, 0.05)));
+    else camTo(toWorld(HEAD_C).add(V(0.12, -0.6, 0.38)), toWorld(HEAD_C).add(V(-0.05, 0, 0.03)));
+  } else if (lab === 'fk') {
+    const names = ['Base', 'Shoulder', 'Elbow', 'Wrist 1', 'Wrist 2', 'Wrist 3'];
+    C.innerHTML = `<h4>Forward kinematics: drag a joint and watch the frames (red x · green y · blue z)</h4>${names.map((n, i) => `<div class="ctl"><span style="flex:0 0 92px;white-space:nowrap">θ${i + 1} ${n}</span><input type="range" min="-360" max="360" step="0.5" data-j="${i}" value="${(q[i] / D2R).toFixed(1)}"><span class="v" id="fk${i}"></span></div>`).join('')}<div class="ro" id="fkp"></div><div class="ro" style="margin-top:4px;color:#6e6e73">Joint i always turns about the blue z axis of the previous frame. Drag θ5 to near 0°: the z axes of wrist 1 and wrist 3 line up; that is the wrist singularity.</div>`;
+    const upd = () => { C.querySelectorAll('[data-j]').forEach(s => { q[+s.dataset.j] = +s.value * D2R; $('#fk' + s.dataset.j).textContent = (+s.value).toFixed(1) + '°'; }); const f = fkTip(q); $('#fkp').textContent = 'Tip (base frame): ' + f.p.map(v => (v * 1000).toFixed(0)).join(', ') + ' mm'; };
+    C.querySelectorAll('[data-j]').forEach(s => s.oninput = upd); upd();
+    camTo(V(0.9, -1.9, 1.7), V(0.15, 0, 1.05));
+  } else if (lab === 'replay') {
+    C.innerHTML = `<h4>Execute the plan (UR5e joint trajectories from the dataset)</h4>
+      <div class="ctl">Mounting <select id="rm"><option value="fixed_rear">Fixed behind</option><option value="ceiling">Ceiling</option><option value="rail">Circular rail</option></select>
+      Region <select id="rr"><option value="back">Back</option><option value="left">Left</option></select></div>
+      <div class="ctl"><button class="btn" id="rp">Play</button>Speed <select id="rs"><option value="1">×1</option><option value="3" selected>×3</option><option value="8">×8</option></select></div>
+      <div class="ctl"><input type="range" id="rprog" min="0" max="1000" value="0" style="flex:1"></div><div class="ro" id="rinfo"></div>
+      <div class="ro" style="color:#6e6e73;margin-top:4px">Toolpath colours: blue = main, orange = rest, purple = edge, grey = approach / retract. Cut hair turns teal.</div>`;
+    $('#rm').value = RP.mounting; $('#rr').value = RP.region;
+    $('#rm').onchange = e => { RP.mounting = e.target.value; loadReplay(); }; $('#rr').onchange = e => { RP.region = e.target.value; loadReplay(); replayCam(); };
+    $('#rp').onclick = () => { if (!RP.task) return; if (RP.i >= RP.task.traj.length - 1) setReplayIndex(0); RP.playing = !RP.playing; $('#rp').textContent = RP.playing ? 'Pause' : 'Play'; };
+    $('#rs').onchange = e => RP.speed = +e.target.value; 
+    $('#rprog').oninput = e => { if (!RP.task) return; RP.playing = false; $('#rp').textContent = 'Play'; setReplayIndex(Math.round(+e.target.value / 1000 * (RP.task.traj.length - 1))); };
+    if (HAIRS) loadReplay();
+    replayCam();
+  }
+  setView(state.view);
+}
+
+function replayCam() {
+  if (RP.region === 'left') camTo(V(1.05, 1.75, SIM_Z + 1.05), V(0.4, 0, SIM_Z + 0.2)); else camTo(V(0.45, -1.75, SIM_Z + 1.1), V(0.35, 0, SIM_Z + 0.2));
+}
+function teleopStep(dt) {
+  TL.t += dt; const t = TL.t, delay = TL.delay / 1000;
+  let desNow;
+  if (TL.manual) { const tgt = padTarget(TL.pad); TL.hand = TL.hand ? TL.hand.lerp(tgt, Math.min(1, dt * 6)) : tgt; desNow = TL.hand.clone(); }
+  else desNow = operatorPath(t);
+  const occluded = t < TL.occl;
+  TL.sendAcc += dt;
+  while (TL.sendAcc >= 1 / 30) { TL.sendAcc -= 1 / 30; TL.seq++; if (!occluded) TL.queue.push({ arrive: t + delay, p: desNow.clone(), seq: TL.seq }); }
+  TL.tickAcc += dt;
+  while (TL.tickAcc >= 1 / 30) {
+    TL.tickAcc -= 1 / 30;
+    let got = null; while (TL.queue.length && TL.queue[0].arrive <= t) got = TL.queue.shift();
+    if (got) {
+      if (TL.lastSeq < 0) { TL.ref = got.p.clone(); TL.anchor = got.p.clone(); TL.cmd = got.p.clone(); }
+      else if (got.seq - TL.lastSeq >= 6) {
+        if (TL.rebase) { TL.ref = got.p.clone(); TL.anchor = TL.cmd.clone(); TL.log = `Sequence jump ${got.seq - TL.lastSeq} ≥ 6 → re-align: the reference becomes the current pose and the anchor the last command; no motion this frame`; TL.lastSeq = got.seq; continue; }
+        TL.log = `Sequence jump ${got.seq - TL.lastSeq} ≥ 6 but re-align is off: the target jumps straight to the new position`;
+      }
+      TL.lastSeq = got.seq;
+      const step = TL.anchor.clone().add(got.p.clone().sub(TL.ref)).sub(TL.cmd);
+      const lim = TL.clamp === 'legacy' ? 1 : TL.clamp === 'velocity' ? 50 / 30 : Infinity;
+      if (step.length() > lim) step.setLength(lim);
+      TL.cmd.add(step);
+    }
+    if (!TL.cmd) continue;
+    const safe = TL.gov ? governor(TL.cmd, TL.safe) : TL.cmd.clone();
+    TL.active = TL.gov && safe.distanceTo(TL.cmd) > 0.05; TL.safe = safe;
+    TL.hist.push([t, hullClear(desNow), hullClear(safe)]); while (TL.hist.length && TL.hist[0][0] < t - 10) TL.hist.shift();
+  }
+  markers.des.position.copy(toWorld(desNow));
+  if (TL.safe) {
+    const w = toWorld(TL.safe); markers.exec.position.copy(w); markers.env.position.copy(w); markers.env.scale.setScalar(GOV.tipR * 0.001);
+    markers.corr.visible = TL.active; if (TL.active) markers.corr.geometry.setFromPoints([toWorld(TL.cmd), w]);
+    const zW = toWorld(HEAD_C).sub(w).normalize();
+    TL.T = makeTarget(w.clone().addScaledVector(zW, TIP - GOV.off * 0.001), zW, V(0, 0, 1)); ik(q, TL.T, 5);
+  }
+  moveCube(desNow, occluded);
+}
+function moveCube(desLocal, occluded) { const off = toWorld(desLocal).sub(toWorld(HEAD_C)); phone.position.copy(OP_PHONE).addScaledVector(off, 1.6); phone.lookAt(OP_CUBE); phone.rotateZ(off.y * 3); camLine.material.color.setHex(occluded ? 0xff3b30 : 0x0a84ff); }
+function teleopUI() {
+  const c = $('#gch'); if (!c) return; const g = c.getContext('2d'), W = c.width, H = c.height; g.clearRect(0, 0, W, H);
+  const y = v => H - 10 - (Math.max(-15, Math.min(30, v)) + 15) / 45 * (H - 20), x = tt => W - (TL.t - tt) / 10 * W;
+  g.lineWidth = 1.5; g.strokeStyle = '#ff3b30'; g.beginPath(); g.moveTo(0, y(0)); g.lineTo(W, y(0)); g.stroke();
+  g.strokeStyle = '#ff9f0a'; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(0, y(GOV.dStop)); g.lineTo(W, y(GOV.dStop)); g.stroke();
+  g.strokeStyle = '#aeaeb2'; g.setLineDash([5, 5]); g.beginPath(); TL.hist.forEach(([tt, d], i) => i ? g.lineTo(x(tt), y(d)) : g.moveTo(x(tt), y(d))); g.stroke();
+  g.setLineDash([]); g.lineWidth = 2.5; for (let i = 1; i < TL.hist.length; i++) { const a = TL.hist[i - 1], b = TL.hist[i]; g.strokeStyle = b[2] < 0 ? '#ff3b30' : '#34c759'; g.beginPath(); g.moveTo(x(a[0]), y(a[2])); g.lineTo(x(b[0]), y(b[2])); g.stroke(); }
+  const d = TL.hist.length ? TL.hist[TL.hist.length - 1][2] : 0;
+  $('#gro').innerHTML = `Clipper envelope to boundary d = ${d.toFixed(1)} mm${TL.active ? ' · boundary is correcting' : ''}<br><span style="color:#6e6e73">grey dashed: intended d · green/red: actual d · orange dashed: d_stop</span>${TL.log ? `<br>${esc(TL.log)}` : ''}`;
+}
+
+const RP = { mounting: 'rail', region: 'left', i: 0, f: 0, playing: false, speed: 3, task: null };
+const _T = new THREE.Matrix4();
+function baseMatrix(mounting, thDeg) {
+  if (mounting === 'ceiling') { const m = RP.task.T_world_base; return _T.set(...m[0], ...m[1], ...m[2], ...m[3]); }
+  const t = thDeg * D2R; return _T.makeRotationZ(t - Math.PI).setPosition(0.6 + 0.6 * Math.cos(t), 0.6 * Math.sin(t), 0);
+}
+function loadReplay() {
+  RP.task = TASKS[`${RP.mounting}_${RP.region}`]; RP.playing = false; if ($('#rp')) $('#rp').textContent = 'Play';
+  railGroup.visible = RP.mounting !== 'ceiling'; ceilGroup.visible = RP.mounting === 'ceiling';
+  toolpathGroup.clear();
+  let key = null, pts = [];
+  const flush = () => { if (pts.length > 1) toolpathGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: pts.cut ? ({ m: 0x0a84ff, r: 0xff9f0a, e: 0xaf52de }[pts.kind] ?? 0x0a84ff) : 0xaeaeb2 }))); };
+  for (const r of TOOLPATHS[RP.region].rows) { const k = r[0] + r[2]; if (k !== key) { flush(); key = k; pts = []; pts.kind = r[1]; pts.cut = r[2] === 'c'; } pts.push(V(r[3], r[4], r[5])); }
+  flush();
+  setReplayIndex(0);
+}
+function setReplayIndex(i) {
+  const T = RP.task; RP.i = Math.max(0, Math.min(T.traj.length - 1, i)); RP.f = RP.i;
+  const row = T.traj[RP.i];
+  simBase.matrix.copy(baseMatrix(RP.mounting, row[0] ?? 180)); simBase.matrixWorldNeedsUpdate = true;
+  ur5.setQ(row.slice(1, 7));
+  HAIRS.cut.fill(0); for (const [id, at] of Object.entries(T.cutAt)) if (at <= RP.i) HAIRS.cut[HAIRS.idx[id]] = 1;
+  drawHair();
+  simLED.material.emissive.setHex(row[7] ? 0x33ff66 : 0); simLED.material.color.setHex(row[7] ? 0x66ff88 : 0x334033);
+  const pr = $('#rprog'); if (pr) pr.value = Math.round(RP.i / Math.max(1, T.traj.length - 1) * 1000);
+  const info = $('#rinfo');
+  if (info) {
+    const prev = T.traj[Math.max(0, RP.i - 1)], sliding = row[8] && row[0] !== null && prev[0] !== row[0];
+    const kind = sliding ? 'Rail slide (joints still, base 2° per step)' : row[8] ? 'Transit (clipper not cutting)' : row[7] ? 'Cutting (clipper on)' : 'Approach / retract';
+    info.textContent = `Item ${row[9]} · ${kind}${row[0] !== null ? ` · base θ = ${row[0]}°` : ''}`;
+  }
+}
+
+// =====================================================================================
+// =====================================================================================
+const insetCam = new THREE.PerspectiveCamera(42, 1.5, 0.01, 30);
+insetCam.position.copy(OP_CUBE).add(V(0.95, -0.85, 0.45)); insetCam.lookAt(OP_CUBE.clone().add(V(0.2, -0.22, 0.08)));
+const clock = new THREE.Clock(); let idleT = 0, uiAcc = 0;
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (state.view !== '3d') return;
+  if (camTween.t < 1) { camTween.t = Math.min(1, camTween.t + dt / 0.8); const k = 1 - Math.pow(1 - camTween.t, 3); camera.position.lerpVectors(camTween.p0, camTween.p1, k); controls.target.lerpVectors(camTween.t0, camTween.t1, k); }
+  controls.update();
+  if (state.sys === 't' && hullPlanes) {
+    if (isGovLab(state.lab)) teleopStep(dt);
+    else if (state.lab !== 'fk' && !['t_tool', 't_clipmod', 't_ur10e', 't_servo', 't_tools'].includes(state.sel)) { idleT += dt * 0.6; const p = operatorPath(idleT, 14), w = toWorld(p); ik(q, makeTarget(w, w.clone().sub(toWorld(HEAD_C)).negate(), V(0, 0, 1)), 3); moveCube(p, false); }
+    ur10.setQ(q);
+    camLine.geometry.setFromPoints([phone.getWorldPosition(V()), cubeGroup.getWorldPosition(V())]); camLine.computeLineDistances();
+    pktTimer += dt; if (pktTimer > 0.35) { pktTimer = 0; const m = new THREE.Mesh(pktGeo, pktMat); m.visible = SHOW.flow; teleGroup.add(m); packets.push({ m, u: 0 }); }
+    const slow = isGovLab(state.lab) ? Math.max(0.6, TL.delay / 1000 * 20) : 2.4;
+    for (let i = packets.length - 1; i >= 0; i--) { const pk = packets[i]; pk.u += dt * 4 / slow; if (pk.u >= 4) { teleGroup.remove(pk.m); packets.splice(i, 1); continue; } const s = Math.floor(pk.u); pk.m.position.copy(curves[s].getPointAt(pk.u - s)); }
+  }
+  if (state.sys === 's' && RP.task && state.lab === 'replay' && RP.playing) {
+    RP.f += dt * 30 * RP.speed; const ni = Math.floor(RP.f), last = RP.task.traj.length - 1;
+    if (ni >= last) { setReplayIndex(last); RP.playing = false; $('#rp').textContent = 'Play'; }
+    else if (ni !== RP.i) { const f = RP.f; setReplayIndex(ni); RP.f = f; }
+  }
+  uiAcc += dt; if (uiAcc > 0.1) { uiAcc = 0; if (isGovLab(state.lab)) teleopUI(); }
+  renderer.render(scene, camera); labelRenderer.render(scene, camera); declutterLabels();
+  const showInset = state.sys === 't' && isGovLab(state.lab);
+  $('#insetCap').style.display = showInset ? 'block' : 'none';
+  if (showInset) {
+    const W = center.clientWidth, w = 280, h = 180;
+    renderer.setScissorTest(true); renderer.setViewport(W - w - 12, 12, w, h); renderer.setScissor(W - w - 12, 12, w, h);
+    insetCam.aspect = w / h; insetCam.updateProjectionMatrix(); renderer.render(scene, insetCam);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, W, center.clientHeight);
+  }
+}
+
+window.hcPen = () => { scene.updateMatrixWorld(true); const pts = [], P = V();
+  for (let a = 0; a < 12; a++) for (const z of [0, 0.03, 0.06, 0.097]) for (const r of [0, 0.045]) { P.set(r * Math.cos(a * Math.PI / 6), r * Math.sin(a * Math.PI / 6), z); pts.push(['clipper', toolGroup.localToWorld(P.clone())]); }
+  for (const k of [3, 4, 5]) { const b = new THREE.Box3().setFromObject(ur10.visGroups[k]); const c = b.getCenter(V()); pts.push(['wrist' + (k + 1), c]); }
+  let best = { d: Infinity }; for (const [n, w] of pts) { const d = hullMax(headGroup.worldToLocal(w.clone()))[0]; if (d < best.d) best = { d: Math.round(d), part: n }; } return best; };
+window.hcIkErr = () => { if (!TL.T) return null; const f = fkTip(q), e = ikErr(q, TL.T, [0,0,0,0,0,0]); const dz = f.z[0] * TL.T.z[0] + f.z[1] * TL.T.z[1] + f.z[2] * TL.T.z[2]; return [Math.round(Math.hypot(e[0], e[1], e[2]) * 1000), Math.round(Math.acos(Math.min(1, dz)) / D2R)]; };
+window.hcSelect = select; window.hcArmZ = () => +(armMinZ(q) - ROBOT_ORIGIN.z).toFixed(3); window.hcTip = () => TL.safe ? TL.safe.toArray().map(v => Math.round(v)) : null; // console shortcuts, e.g. hcSelect('s_raster')
+window.hcDebug = () => ({ cam: camera.position.toArray().map(v => +v.toFixed(2)), tgt: controls.target.toArray().map(v => +v.toFixed(2)), tag: cubeGroup.getWorldPosition(V()).toArray().map(v => +v.toFixed(2)) }); // console shortcuts, e.g. hcSelect('s_raster')
+renderNav(); renderPanel(); resize();
+select('t_root');
+frame();
+loadAll().then(() => {
+  initPose();
+  ur10.setQ(q);
+  RP.task = TASKS[`${RP.mounting}_${RP.region}`]; loadReplay();
+  if (state.lab) startLab(state.lab);
+  select(state.sel);
+  $('#loading').remove();
+}).catch(err => { $('#loading').innerHTML = `Failed to load: ${esc(err.message)}<br><br>Browsers block file reads when the html is opened by double-click: run python3 -m http.server 8765 in this folder and open http://127.0.0.1:8765/, or use the online version.`; console.error(err); });
+</script>
+</body>
+</html>
