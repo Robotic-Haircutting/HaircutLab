@@ -1,0 +1,5 @@
+person.glb is derived from "Superhero_Male_FullBody" in the Universal Base Characters
+pack by Quaternius (https://quaternius.com/packs/universalbasecharacters.html),
+released under CC0 1.0 Universal (public domain dedication).
+Changes: eyes and eyebrows removed, only the base-colour texture kept (resized to 1024 px JPEG).
+It is used only to illustrate a seated client; it is not a model of any real person.

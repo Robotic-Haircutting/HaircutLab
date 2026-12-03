@@ -143,6 +143,7 @@ select{font:inherit;font-size:13px;padding:2px 6px;border-radius:6px;border:1px 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -227,7 +228,7 @@ P('t_clipmod', 't_hw', 'Remote switch for the clipper', '', { scene: ['t_tool'],
   what: ['When the control board receives an on/off command, it closes the relay briefly, which is the same as pressing the clipper\'s button by hand.', 'Switching the clipper is handled separately from moving the robot: the clipper state is logged, but it is kept out of motion control.'],
   why: 'The clipper\'s internal circuit is left untouched; only a relay is added across the button, so swapping in another clipper is easy.' });
 P('t_hull', 't_hw', 'Mannequin head and safety boundary', '', {
-  sum: 'The experiments use a mannequin head; its scanned model is used both for display and to build the safety boundary shell.', what: ['All experiments so far use a static mannequin head; none have been done on a real person.'] });
+  sum: 'The experiments use a mannequin head; its scanned model is used both for display and to build the safety boundary shell.', what: ['All experiments so far use a static mannequin head; none have been done on a real person.', 'By default the 3D scene shows the intended use as an illustration: a person seated in a barber chair, with the same scanned head and the same safety boundary. Turn off "Seated person (illustration)" to see the actual lab setup, with the mannequin head on a stand on the table.', 'The safety boundary covers only the head; the neck and shoulders are outside it.'] });
 P('t_cube', 't_hw', 'AprilTag reference', '', {
   sum: 'An AprilTag standing on the operator\'s desk. It never moves and serves as the reference for the barber\'s motion.', what: ['The tag stays still and the phone moves in front of it; when the phone turns too far to see the tag, "re-aligning after the tag is lost" kicks in.'] });
 
@@ -358,12 +359,15 @@ const DH10 = { d: [0.1807, 0, 0, 0.17415, 0.11985, 0.11655], a: [0, -0.6127, -0.
 const TIP = 0.097;
 const robotBase = new THREE.Group(); robotBase.position.set(0, 0, 0.8); teleGroup.add(robotBase);
 const ROBOT_ORIGIN = robotBase.position.clone();
+const pedLab = new THREE.Group(), pedChair = new THREE.Group();
 {
-  const ped = new THREE.Group();
-  const top = box(1.75, 0.8, 0.04, mat(0x2c3036)); top.position.set(0.35, 0, -0.02); ped.add(top);
-  for (const [x, y] of [[-0.48, -0.36], [1.18, -0.36], [-0.48, 0.36], [1.18, 0.36]]) { const l = box(0.05, 0.05, 0.76, mat(0x3d434c)); l.position.set(x, y, -0.42); ped.add(l); }
-  const plate = cylZ(0.095, 0.015, mat(0x8e949c)); plate.position.z = 0.0075; ped.add(plate);
-  robotBase.add(ped); tag(ped, 't_ur10e');
+  const mk = (g, w, cx, legX) => {
+    const top = box(w, 0.8, 0.04, mat(0x2c3036)); top.position.set(cx, 0, -0.02); g.add(top);
+    for (const x of legX) for (const y of [-0.36, 0.36]) { const l = box(0.05, 0.05, 0.76, mat(0x3d434c)); l.position.set(x, y, -0.42); g.add(l); }
+    robotBase.add(g); tag(g, 't_ur10e');
+  };
+  mk(pedLab, 1.75, 0.35, [-0.48, 1.18]); mk(pedChair, 1.0, -0.03, [-0.48, 0.42]);
+  const plate = cylZ(0.095, 0.015, mat(0x8e949c)); plate.position.z = 0.0075; robotBase.add(plate); tag(plate, 't_ur10e');
 }
 const ur10 = buildArm(DH10, { h: [0.075, 0.075, 0.062, 0.047, 0.047, 0.047], l: [0.16, 0.19, 0.15, 0.12, 0.12, 0.1], tube: [0, 0.054, 0.044, 0.04, 0.04, 0.04], ring: 0x6d9bd8 }, robotBase);
 ur10.visGroups.forEach(v => tag(v, 't_ur10e'));
@@ -391,7 +395,9 @@ const toolGroup = new THREE.Group(); ur10.flange.add(toolGroup);
 }
 const HX = 0.85;
 const headStation = new THREE.Group(); headStation.position.set(HX, 0, 0); teleGroup.add(headStation);
-const headGroup = new THREE.Group(); headGroup.position.set(HX, 0, 0.8 + 0.074 - 0.006); headGroup.rotation.z = -Math.PI / 2; headGroup.scale.setScalar(0.001); teleGroup.add(headGroup);
+const HEAD_Z = { lab: 0.8 + 0.074 - 0.006, person: 1.16 };
+const personGroup = new THREE.Group(); personGroup.visible = false; teleGroup.add(personGroup);
+const headGroup = new THREE.Group(); headGroup.position.set(HX, 0, HEAD_Z.lab); headGroup.rotation.z = -Math.PI / 2; headGroup.scale.setScalar(0.001); teleGroup.add(headGroup);
 const HEAD_C = V(2, 10, 150);
 const toWorld = l => headGroup.localToWorld(l.clone());
 label3d('Head + convex hull', 't_hull', headGroup, V(0, 0, 320));
@@ -562,11 +568,73 @@ function operatorPath(t, clr) {
 
 // =====================================================================================
 // =====================================================================================
+let cape = null;
+const HEAD_ANCHOR = V(0, -15, 100);
+function buildPerson(gltf, root, anchorW, node) {
+  const body = gltf.scene, yaw = new THREE.Group(), bodyG = new THREE.Group();
+  body.rotation.x = Math.PI / 2; yaw.add(body); bodyG.add(yaw); root.add(bodyG);
+  const B = n => body.getObjectByName(n), W = n => { root.updateMatrixWorld(true); return B(n).getWorldPosition(new THREE.Vector3()); };
+  const toe = W('ball_l').sub(W('foot_l')); yaw.rotation.z = -Math.atan2(toe.y, toe.x);
+  const aim = (bone, child, dir) => {
+    const d = W(child).sub(W(bone)).normalize(), qw = new THREE.Quaternion().setFromUnitVectors(d, dir.clone().normalize());
+    const pq = B(bone).parent.getWorldQuaternion(new THREE.Quaternion());
+    B(bone).quaternion.premultiply(pq.clone().invert().multiply(qw).multiply(pq));
+  };
+  for (const s of ['l', 'r']) {
+    const side = Math.sign(W('thigh_' + s).y - W('pelvis').y) || (s === 'l' ? 1 : -1);
+    aim('clavicle_' + s, 'upperarm_' + s, V(-0.05, side, -0.45));
+    aim('thigh_' + s, 'calf_' + s, V(1, 0.06 * side, 0.08)); aim('calf_' + s, 'foot_' + s, V(0.15, 0.02 * side, -1)); aim('foot_' + s, 'ball_' + s, V(1, 0.1 * side, -0.15));
+    aim('upperarm_' + s, 'lowerarm_' + s, V(0.1, 0.12 * side, -1)); aim('lowerarm_' + s, 'hand_' + s, V(0.8, -0.2 * side, -0.6));
+  }
+  body.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.material.roughness = 0.8; } });
+  bodyG.position.add(anchorW.clone().sub(W('Head')));
+  const P = n => W(n), pel = P('pelvis'), neck = P('neck_01'), sh = P('upperarm_l').z, footZ = Math.min(P('ball_l').z, P('ball_r').z) - 0.03;
+  const seatZ = (P('thigh_l').z + P('thigh_r').z) / 2 - 0.1, kneeX = Math.max(P('calf_l').x, P('calf_r').x);
+  const seg = (a, b, r1, r2, m) => { const g = new THREE.CylinderGeometry(r2, r1, a.distanceTo(b), 20); const o = new THREE.Mesh(g, m); o.position.copy(a).add(b).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); root.add(o); return o; };
+  const cloth = mat(0x3b4250, { roughness: 0.85 }), shoe = mat(0x1c1f24, { roughness: 0.5 });
+  for (const s of ['l', 'r']) {
+    seg(P('thigh_' + s), P('calf_' + s), 0.1, 0.08, cloth); seg(P('calf_' + s), P('foot_' + s).add(V(0, 0, 0.03)), 0.08, 0.062, cloth);
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(0.08, 20, 14), cloth); knee.position.copy(P('calf_' + s)); root.add(knee);
+    const f = P('foot_' + s), bl = P('ball_leaf_' + s), sb = box(bl.x - f.x + 0.18, 0.115, 0.11, shoe); sb.position.set((f.x + bl.x) / 2 + 0.03, (f.y + bl.y) / 2, footZ + 0.035); root.add(sb);
+  }
+  for (const n of ['neck_01', 'foot_l', 'foot_r']) B(n).scale.setScalar(0.01);
+  let cape;
+  {
+    const top = neck.z + 0.03, c = V(neck.x, neck.y, 0), rings = [
+      [top + 0.01, 0.06, 0.062, 0.062], [top - 0.02, 0.14, 0.14, 0.19], [top - 0.06, 0.2, 0.19, 0.28], [top - 0.12, 0.22, 0.23, 0.34], [top - 0.32, 0.21, 0.3, 0.35],
+      [seatZ + 0.16, 0.2, kneeX - c.x + 0.16, 0.36], [seatZ - 0.16, 0.2, kneeX - c.x + 0.2, 0.37]];
+    const N = 64, pos = [], idx = [];
+    rings.forEach(([z, rb, rf, ry]) => { for (let k = 0; k <= N; k++) { const a = 2 * Math.PI * k / N, ca = Math.cos(a); pos.push(c.x + ca * (ca > 0 ? rf : rb), c.y + Math.sin(a) * ry, z); } });
+    for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < N; k++) { const a = r * (N + 1) + k, b = a + N + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    root.add(cape = new THREE.Mesh(g, mat(0x2f3a4a, { roughness: 0.7, side: THREE.DoubleSide })));
+  }
+  {
+    const chrome = mat(0xc4c8ce, { metalness: 0.7, roughness: 0.3 }), leather = mat(0x2a2d33, { roughness: 0.6 }), cx = pel.x + 0.05;
+    const base = cylZ(0.3, 0.03, chrome); base.position.set(cx, 0, 0.015); root.add(base);
+    const col = cylZ(0.05, seatZ - 0.1, chrome); col.position.set(cx, 0, (seatZ - 0.1) / 2 + 0.02); root.add(col);
+    const seat = box(0.5, 0.52, 0.1, leather); seat.position.set(cx + 0.02, 0, seatZ - 0.05); root.add(seat);
+    const backTop = Math.min(sh - 0.12, seatZ + 0.5), back = box(0.08, 0.5, backTop - seatZ, leather); back.position.set(cx - 0.27, 0, (backTop + seatZ) / 2); back.rotation.y = -0.12; root.add(back);
+    for (const y of [-0.31, 0.31]) {
+      const arm = box(0.42, 0.08, 0.05, leather); arm.position.set(cx + 0.02, y, seatZ + 0.2); root.add(arm);
+      const post = box(0.04, 0.04, 0.2, chrome); post.position.set(cx + 0.15, y, seatZ + 0.1); root.add(post);
+    }
+    const fr = box(0.12, 0.4, 0.025, chrome); fr.position.set(P('foot_l').x + 0.02, 0, footZ - 0.0325); root.add(fr);
+    seg(V(cx + 0.2, 0, seatZ - 0.08), V(P('foot_l').x, 0, footZ - 0.02), 0.015, 0.015, chrome);
+  }
+  tag(root, node); cape.receiveShadow = false;
+  return { cape, seatZ, kneeX, footZ, sh, neck: neck.toArray(), head: anchorW.toArray() };
+}
+function applyStation() {
+  const p = !!SHOW.person;
+  headGroup.position.z = p ? HEAD_Z.person : HEAD_Z.lab; headGroup.updateMatrixWorld(true);
+  personGroup.visible = p; headStation.visible = !p; pedLab.visible = !p; pedChair.visible = p;
+}
 const loader = new STLLoader();
 let HAIRS = null; const TASKS = {}, TOOLPATHS = {};
 async function loadAll() {
-  const [headGeo, supGeo, cubeGeo, hullJson, hairsJson, tpB, tpL] = await Promise.all([
-    loader.loadAsync('assets/head.stl'), loader.loadAsync('assets/support.stl'), Promise.resolve(null),
+  const [headGeo, supGeo, personGltf, hullJson, hairsJson, tpB, tpL] = await Promise.all([
+    loader.loadAsync('assets/head.stl'), loader.loadAsync('assets/support.stl'), new GLTFLoader().loadAsync('assets/person/person.glb'),
     fetch('assets/hull.json').then(r => r.json()), fetch('assets/sim/hairs.json').then(r => r.json()),
     fetch('assets/sim/toolpaths_back.json').then(r => r.json()), fetch('assets/sim/toolpaths_left.json').then(r => r.json())]);
   TOOLPATHS.back = tpB; TOOLPATHS.left = tpL;
@@ -595,6 +663,12 @@ async function loadAll() {
   hgeo.setAttribute('position', new THREE.Float32BufferAttribute(hv, 3)); hgeo.setIndex(hf); hgeo.computeVertexNormals();
   hullMesh = new THREE.Mesh(hgeo, new THREE.MeshBasicMaterial({ color: 0x30b0c7, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }));
   hullMesh.visible = false; headGroup.add(hullMesh); tag(hullMesh, 't_hull', { shadow: false });
+  {
+    headGroup.position.z = HEAD_Z.person; headGroup.updateMatrixWorld(true);
+    cape = buildPerson(personGltf, personGroup, toWorld(HEAD_ANCHOR), 't_hull').cape;
+    headGroup.position.z = HEAD_Z.lab; headGroup.updateMatrixWorld(true);
+  }
+  applyStation();
   const nF = hf.length / 3, cx = [0, 0, 0];
   for (let i = 0; i < hv.length; i += 3) { cx[0] += hv[i]; cx[1] += hv[i + 1]; cx[2] += hv[i + 2]; }
   cx.forEach((_, k) => cx[k] /= hv.length / 3);
@@ -647,13 +721,14 @@ function setSys(s, keepSel) {
   if (!keepSel) select(s + '_root');
 }
 
-const SHOW = { labels: true, flow: true, hull: false, hair: true, regions: false, paths: true };
-const TOGGLES = { t: [['labels', 'Labels'], ['flow', 'Data flow'], ['hull', 'Safety boundary']], s: [['labels', 'Labels'], ['hair', 'Hair'], ['regions', 'Colour by region'], ['paths', 'Toolpaths']] };
+const SHOW = { person: true, labels: true, flow: true, hull: false, hair: true, regions: false, paths: true };
+const TOGGLES = { t: [['person', 'Seated person (illustration)'], ['labels', 'Labels'], ['flow', 'Data flow'], ['hull', 'Safety boundary']], s: [['labels', 'Labels'], ['hair', 'Hair'], ['regions', 'Colour by region'], ['paths', 'Toolpaths']] };
 function renderToggles(v = state.view) {
   const el = $('#toggles'); el.style.display = v === '3d' ? 'flex' : 'none';
   el.innerHTML = TOGGLES[state.sys].map(([k, t]) => `<button class="tg${SHOW[k] ? ' on' : ''}" data-k="${k}">${t}</button>`).join('');
 }
 function applyToggles() {
+  applyStation();
   labelRenderer.domElement.style.visibility = SHOW.labels ? '' : 'hidden';
   flowMeshes.forEach(m => m.visible = SHOW.flow); packets.forEach(p => p.m.visible = SHOW.flow);
   if (hullMesh) hullMesh.visible = SHOW.hull || isGovLab(state.lab) || ['t_hull', 't_gov', 't_hw'].includes(state.sel);
@@ -1283,6 +1358,14 @@ window.hcPen = () => { scene.updateMatrixWorld(true); const pts = [], P = V();
   for (const k of [3, 4, 5]) { const b = new THREE.Box3().setFromObject(ur10.visGroups[k]); const c = b.getCenter(V()); pts.push(['wrist' + (k + 1), c]); }
   let best = { d: Infinity }; for (const [n, w] of pts) { const d = hullMax(headGroup.worldToLocal(w.clone()))[0]; if (d < best.d) best = { d: Math.round(d), part: n }; } return best; };
 window.hcIkErr = () => { if (!TL.T) return null; const f = fkTip(q), e = ikErr(q, TL.T, [0,0,0,0,0,0]); const dz = f.z[0] * TL.T.z[0] + f.z[1] * TL.T.z[1] + f.z[2] * TL.T.z[2]; return [Math.round(Math.hypot(e[0], e[1], e[2]) * 1000), Math.round(Math.acos(Math.min(1, dz)) / D2R)]; };
+window.hcCape = () => {
+  if (!personGroup.visible || !cape) return null; scene.updateMatrixWorld(true);
+  const cv = cape.geometry.attributes.position, pts = [], P = V(); let best = Infinity;
+  for (let k = 0; k <= 10; k++) pts.push(toolGroup.localToWorld(V(0, 0, 0.1 * k / 10)));
+  for (let i = 3; i < 6; i++) pts.push(ur10.linkGroups[i].getWorldPosition(V()));
+  for (const p of pts) for (let j = 0; j < cv.count; j++) { P.fromBufferAttribute(cv, j); cape.localToWorld(P); best = Math.min(best, p.distanceTo(P)); }
+  return Math.round(best * 1000);
+};
 window.hcSelect = select; window.hcArmZ = () => +(armMinZ(q) - ROBOT_ORIGIN.z).toFixed(3); window.hcTip = () => TL.safe ? TL.safe.toArray().map(v => Math.round(v)) : null; // console shortcuts, e.g. hcSelect('s_raster')
 window.hcDebug = () => ({ cam: camera.position.toArray().map(v => +v.toFixed(2)), tgt: controls.target.toArray().map(v => +v.toFixed(2)), tag: cubeGroup.getWorldPosition(V()).toArray().map(v => +v.toFixed(2)) }); // console shortcuts, e.g. hcSelect('s_raster')
 renderNav(); renderPanel(); resize();

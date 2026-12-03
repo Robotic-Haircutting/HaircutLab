@@ -40,4 +40,4 @@ Then open <http://localhost:8000/>.
 
 ## Data and licence
 
-The head scan, hair and toolpath data in `assets/` come from [RoboHairSim](https://github.com/Robotic-Haircutting/RoboHairSim) and are licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (non-commercial use only). The 3D scene is built with [Three.js](https://threejs.org/).
+The head scan, hair and toolpath data in `assets/` come from [RoboHairSim](https://github.com/Robotic-Haircutting/RoboHairSim) and are licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (non-commercial use only). The seated person in the TeleHairing scene is an illustration only; the body is based on [Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html) by Quaternius (CC0). The 3D scene is built with [Three.js](https://threejs.org/).
